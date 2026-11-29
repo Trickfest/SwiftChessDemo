@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Trickfest/ArasanEmbedded.git",
       "state" : {
-        "revision" : "566d33fc10263410381b17cc5ea84404fc3b9711",
-        "version" : "1.6.0"
+        "revision" : "172a464775a59dd99d532af80c195c37757676be",
+        "version" : "1.7.0"
       }
     },
     {

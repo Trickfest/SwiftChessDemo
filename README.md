@@ -55,6 +55,12 @@ These screenshots predate the history-navigation controls described below.
 
 ## Setup
 
+Microsoft's ONNX Runtime Swift package repository returned HTTP 404 during
+validation on November 29, 2026. An existing SwiftPM cache containing the pinned
+ONNX Runtime 1.24.2 checkout and binary artifact can be used for local builds.
+A fresh package cache cannot currently resolve that dependency.
+[Upstream access report](https://github.com/onnx/onnx/issues/8842).
+
 The validated development host is Xcode 27.1 on an Apple-silicon Mac. The app
 uses Swift 6 language mode and targets iOS 26. The current Arasan source
 snapshot intentionally supports arm64 only, so an
@@ -62,21 +68,21 @@ x86_64 simulator build is not a supported configuration.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.9.0 uses these coordinated source versions:
+SwiftChessDemo 1.10.0 uses these coordinated source versions:
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.4.0 | Local sibling checkout; required for timeline/navigation APIs |
-| StockfishEmbedded | 1.15.0 | Local sibling checkout and its verified NNUE asset |
-| ArasanEmbedded | 1.6.0 | Published remote revision recorded in Package.resolved |
+| StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
+| ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 1.0.0 | Published remote revision recorded in Package.resolved; app-owned model |
 
-These engines embed Stockfish upstream `1e7e6bde` with
-`nn-68752b755c93.nnue` and Arasan upstream `99adddfb` with
-`arasanv11-20261105.nnue`. The Arasan package requirement is 1.6.0 or later
-within major version 1; the committed lockfile selects published 1.6.0.
-Local path dependencies are not version-pinned by SwiftPM, so use the matching
-sibling source versions.
+These engines embed Stockfish upstream `cc5e425c` with SFNNv20 weights
+`nn-684d0e60e71d.nnue` and Arasan upstream `f9b4f5e` with retrained version-11
+weights `arasanv11-20261117.nnue`. The Arasan requirement starts at 1.7.0 and
+accepts compatible releases within major version 1. The lockfile selects 1.7.0.
+Use the listed source tags for sibling checkouts because SwiftPM does not pin
+local path dependencies.
 
 ### Checkout layout
 
@@ -91,9 +97,9 @@ to be a Git repo.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.9.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.10.0 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.4.0 https://github.com/Trickfest/SwiftChessTools.git
-git clone --branch v1.15.0 https://github.com/Trickfest/StockfishEmbedded.git
+git clone --branch v1.16.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
 The resulting layout should be:
@@ -115,11 +121,11 @@ one-command developer setup step:
 (cd SwiftChessDemo && Scripts/download-maia-model.sh)
 ```
 
-The script chooses and verifies the network required by the vendored Stockfish
-source. The Xcode project then copies that sibling file into the app bundle and
-the app supplies its local URL to `SFEngine`. A built SwiftChessDemo app already
-contains the network it needs; an end user does not download anything
-separately.
+The Stockfish download script chooses and verifies the network required by its
+vendored source. The Xcode project copies that sibling file into the app bundle
+and the app supplies its local URL to `SFEngine`. Arasan's Swift package supplies
+its network as a resource bundle. A built app contains the models for all
+three engines.
 
 See `../StockfishEmbedded/README.md` for the authoritative package quick start
 and asset instructions. When StockfishEmbedded changes networks, update the

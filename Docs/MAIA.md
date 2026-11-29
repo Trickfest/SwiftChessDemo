@@ -65,11 +65,10 @@ from the move-producing policy stream.
 SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION='platform=iOS Simulator,name=AVAILABLE_IPHONE' Scripts/validate.sh --headless
 ```
 
-This runs app-hosted unit/integration tests and the generic unsigned iOS Release
-build, including exact Stockfish/Maia bundle checks. It does not run UI tests.
-The normal `Scripts/validate.sh` retains the original complete UI gate for an
-explicitly attended run. Hosted workflows remain optional/manual; this branch's
-verified model must be provisioned explicitly by external builders.
+The headless command runs app-hosted tests and builds the unsigned iOS Release
+app. It verifies the Stockfish, Arasan, and Maia assets in the app bundle. Run
+`Scripts/validate.sh` without `--headless` to include the complete simulator UI
+suite. Provision the verified Maia model before running either command.
 
 Tests cover Maia legal/promotion/terminal recovery, ratings/history propagation,
 independent White/Black settings, immediate edits without model teardown,
@@ -81,21 +80,17 @@ Exact engine moves or strength are not asserted.
 
 The package's native inference and hardware validation are maintained in
 [MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/main/Docs/Testing.md).
-The engine-refresh candidate passed the 111-test non-UI gate and all 36
-simulator GUI tests with the same Stockfish/Arasan source and model bytes now
-published as StockfishEmbedded 1.15.0 and ArasanEmbedded 1.6.0. After restoring
-the public Arasan dependency, the final 1.9.0 graph passed all 111 non-UI tests,
-the unsigned iOS Release/asset gate and five focused live-game GUI tests covering
-both engines, both mixed-engine color assignments and Arasan against itself.
-Physical-device lifecycle checks were not repeated for this engine refresh.
+Checkouts with an empty SwiftPM cache need access to the pinned Microsoft
+ONNX Runtime Swift package. See the [setup notes](../README.md#setup) for
+the current availability and how it affects validation.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.9.0 resolves public MaiaEmbedded 1.0.0 at
-`b5a84186513a962312f2f6bf0a03ab7d3c5c22ea`, ArasanEmbedded 1.6.0 and ONNX Runtime
-1.24.2 through the committed lockfile. Use the matching SwiftChessTools 1.4.0 and
-StockfishEmbedded 1.15.0 sibling source tags. Model provisioning remains explicit
-and checksum-verified; no Maia sibling checkout is required.
+SwiftChessDemo 1.10.0 resolves public MaiaEmbedded 1.0.0 at
+`b5a84186513a962312f2f6bf0a03ab7d3c5c22ea`, ArasanEmbedded 1.7.0, and ONNX Runtime
+1.24.2 through `Package.resolved`. Use the matching SwiftChessTools 1.4.0 and
+StockfishEmbedded 1.16.0 sibling source tags. The app's model download script
+verifies the model checksum before Xcode copies the file into the bundle.
 
 Releases contain source only. Do not attach prebuilt apps, frameworks, engines,
 or downloaded model weights. Personal signing stays in the ignored local
