@@ -9,24 +9,6 @@
         "revision" : "172a464775a59dd99d532af80c195c37757676be",
         "version" : "1.7.0"
       }
-    },
-    {
-      "identity" : "maiaembedded",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Trickfest/MaiaEmbedded.git",
-      "state" : {
-        "revision" : "b5a84186513a962312f2f6bf0a03ab7d3c5c22ea",
-        "version" : "1.0.0"
-      }
-    },
-    {
-      "identity" : "onnxruntime-swift-package-manager",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/microsoft/onnxruntime-swift-package-manager.git",
-      "state" : {
-        "revision" : "b7fb7f7dea8a2469e6335d95a61b8f36d0dc83b2",
-        "version" : "1.24.2"
-      }
     }
   ],
   "version" : 3

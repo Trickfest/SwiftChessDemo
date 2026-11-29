@@ -6,3 +6,7 @@ repo root `LICENSE` file.
 `GPL-3.0.txt` is retained for the default app distribution that links
 `StockfishEmbedded`, which embeds GPL-licensed Stockfish code. See
 `THIRD_PARTY.md` for the dependency-specific license notes.
+
+`AGPL-3.0.txt` covers the Maia package and model. The Maia runtime setup
+preserves Microsoft's ONNX Runtime license and third-party notices in
+the generated XCFramework under the prepared Maia checkout.

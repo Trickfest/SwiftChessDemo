@@ -1,13 +1,30 @@
 # Maia integration
 
-SwiftChessDemo integrates Maia as a third engine through public MaiaEmbedded 1.0.
-Existing SCT/Stockfish sibling paths and the published remote Arasan dependency
-remain. SwiftPM resolves MaiaEmbedded/MaiaUCI from their public release.
+SwiftChessDemo integrates Maia as a third engine through public MaiaEmbedded 2.0.0.
+The setup script checks out the published source tag and prepares Microsoft's
+ONNX Runtime 1.24.2 from NuGet. SwiftPM links MaiaEmbedded and MaiaUCI from the
+verified checkout inside the Demo.
 
 ## Setup and source organization
 
-Run `Scripts/download-maia-model.sh` from the Demo repository. The project
-copies its pinned, ignored `Resources/Models/maia3-79m.onnx` into the app bundle. MaiaMoveProvider
+Run both commands from the Demo repository before resolving packages or opening
+the project in Xcode:
+
+```sh
+Scripts/provision-maia-runtime.sh
+Scripts/download-maia-model.sh
+```
+
+`Scripts/provision-maia-runtime.sh` verifies the MaiaEmbedded tag against the
+commit pinned in the script. It uses
+`.build/dependencies/MaiaEmbedded` for the source checkout and that checkout's
+`.build/onnx-runtime` for the generated XCFramework. Rerun the script after
+clearing build storage. If it reports a mismatched or modified checkout, move
+that checkout aside and rerun. For a runtime integrity error, follow the
+[MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Troubleshooting.md).
+
+The project copies its pinned, ignored `Resources/Models/maia3-79m.onnx` into
+the app bundle. `MaiaMoveProvider`
 adapts MaiaUCI to EmbeddedEngineProviderSession, following the other provider
 facades. MaiaSettings owns app controls; no app policy moves into the package.
 The shared coordinator awaits Maia's asynchronous native cleanup before starting
@@ -65,8 +82,9 @@ from the move-producing policy stream.
 SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION='platform=iOS Simulator,name=AVAILABLE_IPHONE' Scripts/validate.sh --headless
 ```
 
-The headless command runs app-hosted tests and builds the unsigned iOS Release
-app. It verifies the Stockfish, Arasan, and Maia assets in the app bundle. Run
+The headless command verifies or installs the pinned Maia runtime, runs
+app-hosted tests, and builds the unsigned iOS Release app. It verifies the
+Stockfish, Arasan, and Maia model assets in the app bundle. Run
 `Scripts/validate.sh` without `--headless` to include the complete simulator UI
 suite. Provision the verified Maia model before running either command.
 
@@ -79,17 +97,17 @@ color assignment. Existing Stockfish and Arasan unit/integration cases still run
 Exact engine moves or strength are not asserted.
 
 The package's native inference and hardware validation are maintained in
-[MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/main/Docs/Testing.md).
-Checkouts with an empty SwiftPM cache need access to the pinned Microsoft
-ONNX Runtime Swift package. See the [setup notes](../README.md#setup) for
-the current availability and how it affects validation.
+[MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Testing.md).
+For a fresh public checkout with an empty SwiftPM cache, follow the
+[setup instructions](../README.md#setup). The build fetches Arasan from GitHub
+and provisions the Maia runtime from NuGet.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.10.0 resolves public MaiaEmbedded 1.0.0 at
-`b5a84186513a962312f2f6bf0a03ab7d3c5c22ea`, ArasanEmbedded 1.7.0, and ONNX Runtime
-1.24.2 through `Package.resolved`. Use the matching SwiftChessTools 1.4.0 and
-StockfishEmbedded 1.16.0 sibling source tags. The app's model download script
+SwiftChessDemo 1.10.0 pins public MaiaEmbedded 2.0.0 in the setup script,
+ONNX Runtime 1.24.2 in MaiaEmbedded's NuGet provisioner, and ArasanEmbedded
+1.7.0 in `Package.resolved`. Use the matching SwiftChessTools 1.4.0 and
+StockfishEmbedded 1.16.0 sibling source tags. The model download script
 verifies the model checksum before Xcode copies the file into the bundle.
 
 Releases contain source only. Do not attach prebuilt apps, frameworks, engines,

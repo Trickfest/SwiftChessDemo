@@ -81,6 +81,8 @@ if [[ ! -f "$maia_model_path" ]]; then
   printf '%s\n' 'Maia model missing. Run Scripts/download-maia-model.sh.' >&2; exit 1
 fi
 
+Scripts/provision-maia-runtime.sh
+
 printf 'Running app-hosted unit tests without simulator UI tests...\n'
 xcodebuild \
   -project SwiftChessDemo.xcodeproj \

@@ -1,6 +1,8 @@
 # Maia model
 
 Run `Scripts/download-maia-model.sh` from the repository root before building.
+Run `Scripts/provision-maia-runtime.sh` separately to prepare the pinned Maia
+source checkout and its NuGet runtime.
 The ignored, caller-provisioned model is copied into the app bundle; no model is
 downloaded during play. No MaiaEmbedded sibling checkout is required.
 

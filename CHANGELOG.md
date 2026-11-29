@@ -7,14 +7,19 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.10.0 - 2026-11-29
+
 - Use StockfishEmbedded 1.16.0 at upstream `cc5e425c` for search improvements,
   MultiPV time management, and the updated SFNNv20 weights
   `nn-684d0e60e71d.nnue`. Update the bundled resource and its test.
 - Resolve ArasanEmbedded 1.7.0 at upstream `f9b4f5e` from its public SwiftPM
   release. Verify the retrained `arasanv11-20261117.nnue` resource in the Release
   app by filename, byte count, and SHA-256.
+- Provision MaiaEmbedded 2.0.0 from a verified public tag and Microsoft ONNX
+  Runtime 1.24.2 from NuGet before resolving packages. Use an ignored
+  app-local checkout and continue provisioning the model separately.
 - Set the app and test targets to version 1.10.0. Document the coordinated
-  source tags, model setup, and upstream ONNX Runtime availability issue.
+  source tags, runtime and model setup, and source-only distribution.
 
 ## 1.9.0 - 2026-11-14
 

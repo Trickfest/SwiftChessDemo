@@ -680,6 +680,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		AAA100000000000000000002 /* MaiaEmbedded */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .build/dependencies/MaiaEmbedded;
+		};
 		D4D200000000000000000003 /* XCLocalSwiftPackageReference "../SwiftChessTools" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../SwiftChessTools;
@@ -691,11 +695,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-        AAA100000000000000000002 /* MaiaEmbedded */ = {
-            isa = XCRemoteSwiftPackageReference;
-            repositoryURL = "https://github.com/Trickfest/MaiaEmbedded.git";
-            requirement = { kind = upToNextMajorVersion; minimumVersion = 1.0.0; };
-        };
 		A5A100000000000000000002 /* XCRemoteSwiftPackageReference "ArasanEmbedded" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Trickfest/ArasanEmbedded.git";

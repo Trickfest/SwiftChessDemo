@@ -2,9 +2,10 @@
 
 This repo no longer vendors chess dependencies directly. It expects
 `SwiftChessTools` and `StockfishEmbedded` to be sibling checkouts next to
-`SwiftChessDemo`, and it resolves `ArasanEmbedded` and `MaiaEmbedded` through Swift Package
-Manager. The parent folder can be any local directory; it does not need to be a
-Git repo.
+`SwiftChessDemo`, and resolves `ArasanEmbedded` from GitHub through Swift Package
+Manager. The runtime setup script provisions the pinned MaiaEmbedded source and
+runtime in the Demo's ignored build directory. The parent folder can be any
+local directory.
 
 SwiftChessDemo's original source code is licensed under the MIT License in
 `LICENSE`. This keeps the demo useful as reference code for apps built with
@@ -52,13 +53,18 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Minimum release: `1.0.0`; the resolved public commit is recorded in Package.resolved.
-- Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through official ONNX Runtime 1.24.2.
+- Release: `v2.0.0`, with the exact public commit pinned in
+  `Scripts/provision-maia-runtime.sh`.
+- Local SwiftPM path: `.build/dependencies/MaiaEmbedded`.
+- Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
+  Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).
 - Package/model license: AGPL-3.0-only; retained copy in LICENSES/AGPL-3.0.txt.
 - Original source/checkpoint/export identities and retained notices:
-  https://github.com/Trickfest/MaiaEmbedded/blob/main/Docs/Provenance.md and
-  https://github.com/Trickfest/MaiaEmbedded/blob/main/THIRD_PARTY_NOTICES.md.
-- ONNX Runtime uses MIT licensing; SwiftChessTools remains MIT. Preserve their notices.
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Provenance.md and
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/THIRD_PARTY_NOTICES.md.
+- ONNX Runtime uses MIT licensing. MaiaEmbedded's provisioner keeps the
+  applicable license and third-party notices with the runtime. Preserve those
+  notices when distributing a built app.
 - `Scripts/download-maia-model.sh` provisions the pinned export into ignored
   `Resources/Models`; the app bundles it. No MaiaEmbedded sibling checkout or
   model in the source archive is needed. See Resources/Models/README.md.

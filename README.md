@@ -21,15 +21,17 @@ checkouts and Swift package dependency locally.
 
 ## Maia human-move engine
 
-Maia is the third embedded engine. Its public 1.0 package resolves through
-SwiftPM. Provision the separately downloaded model before building:
+Maia is the third embedded engine. Before opening Xcode, provision its pinned
+public source release, Microsoft's ONNX Runtime from NuGet, and the model:
 
 ```sh
+Scripts/provision-maia-runtime.sh
 Scripts/download-maia-model.sh
 ```
 
-The project bundles that ignored 316 MB model from `Resources/Models` and links
-MaiaEmbedded/MaiaUCI. No MaiaEmbedded sibling checkout is needed.
+Xcode links MaiaEmbedded and MaiaUCI through SwiftPM from
+`.build/dependencies/MaiaEmbedded` and bundles the ignored 316 MB model from
+`Resources/Models`. The setup script manages the Maia checkout in the Demo.
 Maia settings expose side-to-move/opponent Lichess ratings, temperature, TopP
 and optional recorded history. Suggestions show human-move likelihoods. The
 evaluation bar stays in place while Stockfish supplies independent scores;
@@ -55,14 +57,9 @@ These screenshots predate the history-navigation controls described below.
 
 ## Setup
 
-Microsoft's ONNX Runtime Swift package repository returned HTTP 404 during
-validation on November 29, 2026. An existing SwiftPM cache containing the pinned
-ONNX Runtime 1.24.2 checkout and binary artifact can be used for local builds.
-A fresh package cache cannot currently resolve that dependency.
-[Upstream access report](https://github.com/onnx/onnx/issues/8842).
-
 The validated development host is Xcode 27.1 on an Apple-silicon Mac. The app
-uses Swift 6 language mode and targets iOS 26. The current Arasan source
+uses Swift 6 language mode and targets iOS 26. Runtime provisioning requires
+Git, Python 3, and the Xcode command-line tools. The current Arasan source
 snapshot intentionally supports arm64 only, so an
 x86_64 simulator build is not a supported configuration.
 
@@ -75,7 +72,8 @@ SwiftChessDemo 1.10.0 uses these coordinated source versions:
 | SwiftChessTools | 1.4.0 | Local sibling checkout; required for timeline/navigation APIs |
 | StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
-| MaiaEmbedded | 1.0.0 | Published remote revision recorded in Package.resolved; app-owned model |
+| MaiaEmbedded | 2.0.0 | Verified public tag installed by `Scripts/provision-maia-runtime.sh` |
+| ONNX Runtime | 1.24.2 | Microsoft NuGet archive verified and provisioned by MaiaEmbedded |
 
 These engines embed Stockfish upstream `cc5e425c` with SFNNv20 weights
 `nn-684d0e60e71d.nnue` and Arasan upstream `f9b4f5e` with retrained version-11
@@ -89,9 +87,9 @@ local path dependencies.
 Public checkout layout:
 
 SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
-Swift package checkouts. It resolves `ArasanEmbedded` and `MaiaEmbedded` from GitHub through Swift
-Package Manager. The parent folder can be any local directory; it does not need
-to be a Git repo.
+Swift package checkouts. SwiftPM fetches `ArasanEmbedded` from GitHub. Demo's
+setup script installs MaiaEmbedded inside its ignored build directory. The
+parent folder can be any local directory.
 
 ```sh
 mkdir swift-chess-demo-dev
@@ -111,15 +109,21 @@ swift-chess-demo-dev/
 `-- StockfishEmbedded
 ```
 
-Required after clone: initialize the sibling `../StockfishEmbedded` checkout.
-NNUE is the roughly 138 MB (132 MiB) neural-network data file Stockfish uses to
-evaluate chess positions. It is not in Git because it is large. This is a
-one-command developer setup step:
+Run these commands from the parent directory before opening the project in
+Xcode or building it with `xcodebuild`:
 
-```
+```sh
 (cd StockfishEmbedded && Scripts/download-nnue.sh)
+(cd SwiftChessDemo && Scripts/provision-maia-runtime.sh)
 (cd SwiftChessDemo && Scripts/download-maia-model.sh)
 ```
+
+The runtime script downloads the public MaiaEmbedded tag, checks the pinned
+commit, and invokes its NuGet provisioner. It reuses a verified setup on
+subsequent runs. If you've cleared `.build`, run the runtime script again.
+The app runs inference offline using the runtime and model included at build time.
+See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for recovery
+when the checkout or runtime cannot be verified.
 
 The Stockfish download script chooses and verifies the network required by its
 vendored source. The Xcode project copies that sibling file into the app bundle
@@ -381,11 +385,10 @@ Scripts/validate.sh
   selected ref and workflow must already be pushed because the helper never
   commits or pushes.
 - The hosted workflow checks out `SwiftChessDemo`, `SwiftChessTools`, and
-  `StockfishEmbedded` as siblings, resolves `ArasanEmbedded`, downloads the
-  Stockfish NNUE file, and invokes `Scripts/github-ci.sh`. That hosted script
-  runs the app-hosted unit tests without simulator UI tests and verifies the
-  generic iOS Release build. The UI suite remains local because hosted
-  simulator UI tests are slower and more environment sensitive.
+  `StockfishEmbedded` as siblings at the specified release refs and downloads
+  the Stockfish and Maia models. `Scripts/github-ci.sh` provisions the pinned
+  Maia source and NuGet runtime, then runs the app-hosted unit tests and
+  verifies the generic iOS Release build. The simulator UI suite remains local.
 - Hosted validation is supplemental and nonblocking. A missing or failed run,
   including one GitHub cannot start because Actions credits are unavailable,
   does not mean the code failed validation; `Scripts/validate.sh` is the local

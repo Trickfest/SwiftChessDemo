@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Trickfest/SwiftChessTools
+          ref: v1.4.0
           path: SwiftChessTools
           persist-credentials: false
 
@@ -30,6 +31,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Trickfest/StockfishEmbedded
+          ref: v1.16.0
           path: StockfishEmbedded
           persist-credentials: false
 
