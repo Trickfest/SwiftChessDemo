@@ -112,9 +112,9 @@ packages from GitHub and verifies the separately hosted runtime archive.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.10.1 pins public MaiaEmbedded 2.1.0 and ArasanEmbedded 1.7.0
+SwiftChessDemo 1.11.0 pins public MaiaEmbedded 2.1.0 and ArasanEmbedded 1.7.0
 in `Package.resolved`. MaiaEmbedded selects the checksum-pinned ONNX Runtime
-1.24.2 archive. Use the matching SwiftChessTools 1.4.0 and StockfishEmbedded
+1.24.2 archive. Use the matching SwiftChessTools 1.5.0 and StockfishEmbedded
 1.16.0 sibling source tags. The model download script verifies the model
 checksum before Xcode copies the file into the bundle.
 

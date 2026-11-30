@@ -7,6 +7,8 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.11.0 - 2026-11-30
+
 - Add **Explore an Annotated Game** to setup. The bundled opening study
   demonstrates SwiftChessTools variation navigation, comments, and recorded
   annotations independently of a live engine session.

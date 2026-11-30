@@ -74,11 +74,11 @@ supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.10.1 uses these coordinated source versions.
+SwiftChessDemo 1.11.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
-| SwiftChessTools | 1.4.0 | Local sibling checkout; required for timeline/navigation APIs |
+| SwiftChessTools | 1.5.0 | Local sibling checkout for annotated studies and move navigation |
 | StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.1.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
@@ -103,8 +103,8 @@ GitHub. The parent folder can be any local directory.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.10.1 https://github.com/Trickfest/SwiftChessDemo.git
-git clone --branch v1.4.0 https://github.com/Trickfest/SwiftChessTools.git
+git clone --branch v1.11.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.16.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
@@ -169,14 +169,14 @@ immediately, including moving pieces and promotion choices. **Default** restores
 that set's bundled size. Each set remembers its value during the current game;
 a new game starts with package defaults. This demonstrates SwiftChessTools'
 `ChessBoardModel.pieceRenderingScaleOverrides` API. The demo
-requires the sibling SwiftChessTools checkout at 1.4.0 or later.
+requires the sibling SwiftChessTools checkout at 1.5.0 or later.
 
 ### Game history navigation
 
 The demo uses the sibling SwiftChessTools APIs
 `GameTimeline`, `ChessMoveNavigationView`, selected-move scrolling, and
-`ChessBoardModel.setGame(_:)`. Use matching source checkouts that include these
-APIs from SwiftChessTools 1.4.0 or later.
+`ChessBoardModel.setGame(_:)`. These navigation APIs were introduced in
+SwiftChessTools 1.4.0.
 
 In both **Human vs Engine** and **Engine vs Engine**, use the four navigation
 buttons to go to the initial position, previous move, next move, or current

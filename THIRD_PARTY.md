@@ -18,7 +18,7 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
 - SwiftChessTools
   - Path: `../SwiftChessTools`
   - Products: `ChessCore`, `ChessUI`, `ChessUCI`
-  - Coordinated source release: `1.4.0`, required for timeline/navigation APIs.
+  - Coordinated source release: `1.5.0` for annotated studies and move navigation.
   - License: MIT License in `../SwiftChessTools/LICENSE`
   - See `../SwiftChessTools/NOTICE.md` for upstream provenance and attribution.
 - StockfishEmbedded
