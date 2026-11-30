@@ -15,23 +15,21 @@ permissively licensed `ArasanEmbedded` and AGPL-3.0-only `MaiaEmbedded` packages
 Combined app distribution must also account for Maia's package/model license.
 See `LICENSE`, `LICENSES/`, and `THIRD_PARTY.md` for details.
 
-Releases are source-only. This repository does not publish a prebuilt app,
-framework, library, or other binary artifact; users build the sibling source
-checkouts and Swift package dependency locally.
+Releases contain source only. Xcode builds the app and its source dependencies
+and resolves Maia's separately distributed runtime through SwiftPM.
 
 ## Maia human-move engine
 
-Maia is the third embedded engine. Before opening Xcode, provision its pinned
-public source release, Microsoft's ONNX Runtime from NuGet, and the model:
+Maia is the third embedded engine. Download its model before opening Xcode.
 
 ```sh
-Scripts/provision-maia-runtime.sh
 Scripts/download-maia-model.sh
 ```
 
-Xcode links MaiaEmbedded and MaiaUCI through SwiftPM from
-`.build/dependencies/MaiaEmbedded` and bundles the ignored 316 MB model from
-`Resources/Models`. The setup script manages the Maia checkout in the Demo.
+Xcode resolves MaiaEmbedded and MaiaUCI from the pinned public release.
+SwiftPM downloads and verifies the NuGet-derived ONNX Runtime XCFramework
+declared by MaiaEmbedded. The app bundles the ignored 316 MB model from
+`Resources/Models`.
 Maia settings expose side-to-move/opponent Lichess ratings, temperature, TopP
 and optional recorded history. Suggestions show human-move likelihoods. The
 evaluation bar stays in place while Stockfish supplies independent scores;
@@ -58,22 +56,21 @@ These screenshots predate the history-navigation controls described below.
 ## Setup
 
 The validated development host is Xcode 27.1 on an Apple-silicon Mac. The app
-uses Swift 6 language mode and targets iOS 26. Runtime provisioning requires
-Git, Python 3, and the Xcode command-line tools. The current Arasan source
-snapshot intentionally supports arm64 only, so an
-x86_64 simulator build is not a supported configuration.
+uses Swift 6 language mode and targets iOS 26. Initial package resolution and
+model downloads require network access. The current Arasan source snapshot
+supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.10.0 uses these coordinated source versions:
+SwiftChessDemo 1.10.1 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.4.0 | Local sibling checkout; required for timeline/navigation APIs |
 | StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
-| MaiaEmbedded | 2.0.0 | Verified public tag installed by `Scripts/provision-maia-runtime.sh` |
-| ONNX Runtime | 1.24.2 | Microsoft NuGet archive verified and provisioned by MaiaEmbedded |
+| MaiaEmbedded | 2.1.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
+| ONNX Runtime | 1.24.2 | NuGet-derived XCFramework resolved and verified by SwiftPM |
 
 These engines embed Stockfish upstream `cc5e425c` with SFNNv20 weights
 `nn-684d0e60e71d.nnue` and Arasan upstream `f9b4f5e` with retrained version-11
@@ -87,15 +84,14 @@ local path dependencies.
 Public checkout layout:
 
 SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
-Swift package checkouts. SwiftPM fetches `ArasanEmbedded` from GitHub. Demo's
-setup script installs MaiaEmbedded inside its ignored build directory. The
-parent folder can be any local directory.
+Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
+GitHub. The parent folder can be any local directory.
 
 ```sh
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.10.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.10.1 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.4.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.16.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
@@ -114,16 +110,16 @@ Xcode or building it with `xcodebuild`:
 
 ```sh
 (cd StockfishEmbedded && Scripts/download-nnue.sh)
-(cd SwiftChessDemo && Scripts/provision-maia-runtime.sh)
 (cd SwiftChessDemo && Scripts/download-maia-model.sh)
 ```
 
-The runtime script downloads the public MaiaEmbedded tag, checks the pinned
-commit, and invokes its NuGet provisioner. It reuses a verified setup on
-subsequent runs. If you've cleared `.build`, run the runtime script again.
-The app runs inference offline using the runtime and model included at build time.
-See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for recovery
-when the checkout or runtime cannot be verified.
+The project uses `Package.resolved` to pin MaiaEmbedded and ArasanEmbedded.
+MaiaEmbedded's manifest pins the runtime archive by URL and SHA-256 checksum.
+The built app runs inference offline using the resolved runtime and bundled
+model.
+
+See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for migration
+from 1.10.0 and package resolution troubleshooting.
 
 The Stockfish download script chooses and verifies the network required by its
 vendored source. The Xcode project copies that sibling file into the app bundle
@@ -386,9 +382,9 @@ Scripts/validate.sh
   commits or pushes.
 - The hosted workflow checks out `SwiftChessDemo`, `SwiftChessTools`, and
   `StockfishEmbedded` as siblings at the specified release refs and downloads
-  the Stockfish and Maia models. `Scripts/github-ci.sh` provisions the pinned
-  Maia source and NuGet runtime, then runs the app-hosted unit tests and
-  verifies the generic iOS Release build. The simulator UI suite remains local.
+  the Stockfish and Maia models. `Scripts/github-ci.sh` runs the app-hosted
+  unit tests with SwiftPM package resolution and verifies the generic iOS
+  Release build. The simulator UI suite remains local.
 - Hosted validation is supplemental and nonblocking. A missing or failed run,
   including one GitHub cannot start because Actions credits are unavailable,
   does not mean the code failed validation; `Scripts/validate.sh` is the local

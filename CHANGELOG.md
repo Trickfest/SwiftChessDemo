@@ -7,6 +7,13 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.10.1 - 2026-11-30
+
+- Resolve MaiaEmbedded 2.1.0 through SwiftPM, including the checksum-pinned
+  ONNX Runtime 1.24.2 XCFramework assembled from Microsoft's NuGet package.
+- Remove the app-local Maia checkout script and document package resolution,
+  model setup, and upgrading from 1.10.0.
+
 ## 1.10.0 - 2026-11-29
 
 - Use StockfishEmbedded 1.16.0 at upstream `cc5e425c` for search improvements,

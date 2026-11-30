@@ -8,15 +8,14 @@
   `SFEngine`; its ignored NNUE file is copied into the built app bundle.
 - `ArasanEmbedded`: remote Swift package dependency that provides
   `ArasanEngine`.
-- `.build/dependencies/MaiaEmbedded`: pinned public source checkout populated
-  by `Scripts/provision-maia-runtime.sh` with Microsoft's NuGet runtime.
+- `MaiaEmbedded`: exact public Swift package dependency. Its manifest declares
+  the NuGet-derived ONNX Runtime XCFramework and verification checksum.
 - `SwiftChessDemo.xcodeproj/`: Xcode project; assets live in `SwiftChessDemo/Assets.xcassets`.
 
 Public and local development both expect `SwiftChessDemo`, `SwiftChessTools`,
 and `StockfishEmbedded` to be sibling checkouts under any parent directory. The
-parent folder does not need to be a Git repo. SwiftPM resolves
-`ArasanEmbedded` from its public GitHub release. Xcode consumes the prepared
-MaiaEmbedded checkout as a local Swift package. Maia model weights are
+parent folder can be any local directory. SwiftPM resolves `ArasanEmbedded`
+and `MaiaEmbedded` from their public GitHub releases. Maia model weights are
 provisioned separately with `Scripts/download-maia-model.sh` and bundled from
 ignored `Resources/Models`.
 
@@ -37,16 +36,14 @@ copies it into the app bundle, and passes the resulting local URL to `SFEngine`.
 Update the project file reference whenever vendored Stockfish changes its
 required filename.
 
-Run these commands from the Demo checkout before opening Xcode:
+Run the following command from the Demo checkout before building.
 
 ```sh
-Scripts/provision-maia-runtime.sh
 Scripts/download-maia-model.sh
 ```
 
-The runtime script verifies the pinned public MaiaEmbedded commit and runs
-its NuGet provisioner. If the checkout has local changes or the wrong revision,
-move it aside before rerunning setup.
+SwiftPM downloads the declared ONNX Runtime framework and verifies its
+checksum while resolving MaiaEmbedded.
 
 Both embedded wrappers temporarily own process-wide C++ standard streams, so
 their active lifetimes must remain serialized. Engine-vs-engine switching
@@ -64,10 +61,9 @@ settings in `project.pbxproj`; editing the Team or Bundle Identifier fields in
 Xcode's Signing & Capabilities pane may create such an override. Simulator and
 unsigned generic-device builds do not require the local signing file.
 
-Arasan resolves from its published GitHub release. If an unpublished engine
-update requires a temporary local override, restore the remote requirement and
-resolve the published release before publication. The sibling
-Stockfish/SwiftChessTools paths remain permanent.
+If an unpublished Arasan or Maia update requires a temporary local override,
+restore the remote requirement and resolve the published release before
+publication. Use the sibling paths for Stockfish and SwiftChessTools.
 
 ## Build, Test, and Development Commands
 - Xcode: open `SwiftChessDemo.xcodeproj` and run the `SwiftChessDemo` app target.
@@ -150,10 +146,10 @@ source dependencies locally.
 
 ## Maia integration
 
-The app uses MaiaEmbedded and MaiaUCI through an app-local SwiftPM reference to
-the public source tag verified by the runtime script. Preserve the existing
-SCT/Stockfish sibling paths and remote Arasan. Keep copied dependencies, runtime
-binaries, and model weights out of commits. See Docs/MAIA.md.
+The app uses MaiaEmbedded and MaiaUCI through the remote SwiftPM reference
+recorded in `Package.resolved`. Use the sibling paths for Stockfish and
+SwiftChessTools and the public remote Arasan package. Keep copied dependencies,
+runtime binaries, and model weights out of commits. See Docs/MAIA.md.
 
 The user requested avoiding unattended UI tests and postponing physical-device
 access to the final stage. Use Scripts/validate.sh --headless for non-UI tests

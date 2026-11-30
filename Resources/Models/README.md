@@ -1,10 +1,8 @@
 # Maia model
 
 Run `Scripts/download-maia-model.sh` from the repository root before building.
-Run `Scripts/provision-maia-runtime.sh` separately to prepare the pinned Maia
-source checkout and its NuGet runtime.
-The ignored, caller-provisioned model is copied into the app bundle; no model is
-downloaded during play. No MaiaEmbedded sibling checkout is required.
+SwiftPM resolves the Maia source and runtime when building. The ignored,
+caller-provisioned model is copied into the app bundle for offline play.
 
 The supported Maia-3 79M FP32 export is 316,034,244 bytes, SHA-256
 `3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010`.

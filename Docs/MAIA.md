@@ -1,27 +1,32 @@
 # Maia integration
 
-SwiftChessDemo integrates Maia as a third engine through public MaiaEmbedded 2.0.0.
-The setup script checks out the published source tag and prepares Microsoft's
-ONNX Runtime 1.24.2 from NuGet. SwiftPM links MaiaEmbedded and MaiaUCI from the
-verified checkout inside the Demo.
+SwiftChessDemo integrates Maia through the public MaiaEmbedded 2.1.0 package.
+Xcode resolves the pinned source release and links MaiaEmbedded and MaiaUCI.
+SwiftPM downloads the NuGet-derived ONNX Runtime 1.24.2 XCFramework and checks
+its SHA-256 against the value in MaiaEmbedded's manifest.
 
 ## Setup and source organization
 
-Run both commands from the Demo repository before resolving packages or opening
-the project in Xcode:
+Run the following command from the Demo repository to prepare the model.
 
 ```sh
-Scripts/provision-maia-runtime.sh
 Scripts/download-maia-model.sh
 ```
 
-`Scripts/provision-maia-runtime.sh` verifies the MaiaEmbedded tag against the
-commit pinned in the script. It uses
-`.build/dependencies/MaiaEmbedded` for the source checkout and that checkout's
-`.build/onnx-runtime` for the generated XCFramework. Rerun the script after
-clearing build storage. If it reports a mismatched or modified checkout, move
-that checkout aside and rerun. For a runtime integrity error, follow the
-[MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Troubleshooting.md).
+Open `SwiftChessDemo.xcodeproj` and allow Xcode to resolve the packages. To
+resolve them from the command line, run the following command.
+
+```sh
+xcodebuild -resolvePackageDependencies -project SwiftChessDemo.xcodeproj -scheme SwiftChessDemo
+```
+
+If the artifact fails to download or fails verification, follow the package's
+recovery steps.
+[MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Troubleshooting.md)
+
+When upgrading from SwiftChessDemo 1.10.0, open the updated project and resolve
+packages again. The project now uses the MaiaEmbedded GitHub URL in place of
+its previous app-local checkout. An existing verified model can be reused.
 
 The project copies its pinned, ignored `Resources/Models/maia3-79m.onnx` into
 the app bundle. `MaiaMoveProvider`
@@ -82,9 +87,9 @@ from the move-producing policy stream.
 SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION='platform=iOS Simulator,name=AVAILABLE_IPHONE' Scripts/validate.sh --headless
 ```
 
-The headless command verifies or installs the pinned Maia runtime, runs
-app-hosted tests, and builds the unsigned iOS Release app. It verifies the
-Stockfish, Arasan, and Maia model assets in the app bundle. Run
+The headless command resolves packages, runs app-hosted tests, and builds the
+unsigned iOS Release app. It verifies the Stockfish, Arasan, and Maia model
+assets in the app bundle. Run
 `Scripts/validate.sh` without `--headless` to include the complete simulator UI
 suite. Provision the verified Maia model before running either command.
 
@@ -96,19 +101,22 @@ shared lifecycle behavior and real Maia-versus-Stockfish/Arasan games with each
 color assignment. Existing Stockfish and Arasan unit/integration cases still run.
 Exact engine moves or strength are not asserted.
 
+For a live UI smoke check, start an Engine vs Engine game and select Maia for
+White. Tap **Step** and confirm that the move list records one White move.
+
 The package's native inference and hardware validation are maintained in
-[MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Testing.md).
+[MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Testing.md).
 For a fresh public checkout with an empty SwiftPM cache, follow the
-[setup instructions](../README.md#setup). The build fetches Arasan from GitHub
-and provisions the Maia runtime from NuGet.
+[setup instructions](../README.md#setup). SwiftPM fetches the Arasan and Maia
+packages from GitHub and verifies the separately hosted runtime archive.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.10.0 pins public MaiaEmbedded 2.0.0 in the setup script,
-ONNX Runtime 1.24.2 in MaiaEmbedded's NuGet provisioner, and ArasanEmbedded
-1.7.0 in `Package.resolved`. Use the matching SwiftChessTools 1.4.0 and
-StockfishEmbedded 1.16.0 sibling source tags. The model download script
-verifies the model checksum before Xcode copies the file into the bundle.
+SwiftChessDemo 1.10.1 pins public MaiaEmbedded 2.1.0 and ArasanEmbedded 1.7.0
+in `Package.resolved`. MaiaEmbedded selects the checksum-pinned ONNX Runtime
+1.24.2 archive. Use the matching SwiftChessTools 1.4.0 and StockfishEmbedded
+1.16.0 sibling source tags. The model download script verifies the model
+checksum before Xcode copies the file into the bundle.
 
 Releases contain source only. Do not attach prebuilt apps, frameworks, engines,
 or downloaded model weights. Personal signing stays in the ignored local

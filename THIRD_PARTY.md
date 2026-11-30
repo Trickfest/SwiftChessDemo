@@ -1,11 +1,9 @@
 # Third-Party Dependencies
 
-This repo no longer vendors chess dependencies directly. It expects
-`SwiftChessTools` and `StockfishEmbedded` to be sibling checkouts next to
-`SwiftChessDemo`, and resolves `ArasanEmbedded` from GitHub through Swift Package
-Manager. The runtime setup script provisions the pinned MaiaEmbedded source and
-runtime in the Demo's ignored build directory. The parent folder can be any
-local directory.
+This repo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
+checkouts next to `SwiftChessDemo`. Swift Package Manager resolves
+`ArasanEmbedded` and `MaiaEmbedded` from GitHub and verifies MaiaEmbedded's
+separately hosted runtime archive. The parent folder can be any local directory.
 
 SwiftChessDemo's original source code is licensed under the MIT License in
 `LICENSE`. This keeps the demo useful as reference code for apps built with
@@ -53,21 +51,19 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Release: `v2.0.0`, with the exact public commit pinned in
-  `Scripts/provision-maia-runtime.sh`.
-- Local SwiftPM path: `.build/dependencies/MaiaEmbedded`.
+- Release `v2.1.0` from the public SwiftPM dependency, with its revision recorded
+  in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).
 - Package/model license: AGPL-3.0-only; retained copy in LICENSES/AGPL-3.0.txt.
 - Original source/checkpoint/export identities and retained notices:
-  https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/Docs/Provenance.md and
-  https://github.com/Trickfest/MaiaEmbedded/blob/v2.0.0/THIRD_PARTY_NOTICES.md.
-- ONNX Runtime uses MIT licensing. MaiaEmbedded's provisioner keeps the
-  applicable license and third-party notices with the runtime. Preserve those
-  notices when distributing a built app.
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Provenance.md and
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/THIRD_PARTY_NOTICES.md.
+- The ONNX Runtime XCFramework includes its MIT license and third-party
+  notices. Preserve them when distributing a built app.
+  [Runtime archive release](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
 - `Scripts/download-maia-model.sh` provisions the pinned export into ignored
-  `Resources/Models`; the app bundles it. No MaiaEmbedded sibling checkout or
-  model in the source archive is needed. See Resources/Models/README.md.
+  `Resources/Models` for the app bundle. See Resources/Models/README.md.
 
 Original Demo source remains MIT. Distribution of the combined app must account
 for the linked AGPL Maia package/model and Stockfish's GPL license, preserving

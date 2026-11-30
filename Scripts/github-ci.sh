@@ -6,7 +6,7 @@ SIMULATOR_DESTINATION="${SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION:-platform=iOS Si
 TEST_DERIVED_DATA="${SWIFT_CHESS_DEMO_TEST_DERIVED_DATA:-.build/xcode-swiftchessdemo}"
 RELEASE_DERIVED_DATA="${SWIFT_CHESS_DEMO_RELEASE_DERIVED_DATA:-.build/xcode-swiftchessdemo-release}"
 SOURCE_PACKAGES_DIR="${SWIFT_CHESS_DEMO_SOURCE_PACKAGES_DIR:-$TEST_DERIVED_DATA/SourcePackages}"
-EXPECTED_MARKETING_VERSION="1.10.0"
+EXPECTED_MARKETING_VERSION="1.10.1"
 STOCKFISH_EVALUATE_HEADER="../StockfishEmbedded/ThirdParty/Stockfish/src/evaluate.h"
 
 cd "$ROOT_DIR"
@@ -80,8 +80,6 @@ maia_model_path="Resources/Models/maia3-79m.onnx"
 if [[ ! -f "$maia_model_path" ]]; then
   printf '%s\n' 'Maia model missing. Run Scripts/download-maia-model.sh.' >&2; exit 1
 fi
-
-Scripts/provision-maia-runtime.sh
 
 printf 'Running app-hosted unit tests without simulator UI tests...\n'
 xcodebuild \
