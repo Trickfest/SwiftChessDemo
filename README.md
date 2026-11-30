@@ -18,6 +18,18 @@ See `LICENSE`, `LICENSES/`, and `THIRD_PARTY.md` for details.
 Releases contain source only. Xcode builds the app and its source dependencies
 and resolves Maia's separately distributed runtime through SwiftPM.
 
+## Explore an annotated game
+
+On the setup screen, choose **Explore an Annotated Game**. Step to `1.e4` and
+compare Black’s three replies. In the Sicilian line (`1...c5`), try `2.Nc3`
+to see a nested alternative. **Return to Main Line** takes you back to the
+fork after `1.e4`. The board marks, comments, and scores come from the selected
+position in the bundled PGN. You can explore it offline without starting a game.
+
+The [sample PGN](SwiftChessDemo/FirstReplies.pgn) and its
+[SwiftUI destination](SwiftChessDemo/AnnotatedGameSampleView.swift) show how
+to present an original study using only ChessCore and ChessUI.
+
 ## Maia human-move engine
 
 Maia is the third embedded engine. Download its model before opening Xcode.

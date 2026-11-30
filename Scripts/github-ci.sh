@@ -110,6 +110,11 @@ if [[ ! -f "$app_info" ]]; then
   exit 1
 fi
 
+if ! cmp -s SwiftChessDemo/FirstReplies.pgn "$app_bundle/FirstReplies.pgn"; then
+  printf '%s\n' 'Release app is missing the bundled annotated game study.' >&2
+  exit 1
+fi
+
 if ! supports_multiple_scenes="$(
   plutil -extract UIApplicationSceneManifest.UIApplicationSupportsMultipleScenes \
     raw -o - "$app_info"

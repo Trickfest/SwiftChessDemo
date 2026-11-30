@@ -140,6 +140,12 @@ struct ContentView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(scenarioLoadingError != nil || scenarioIndexValidationError != nil)
+
+                    NavigationLink("Explore an Annotated Game") {
+                        AnnotatedGameSampleView()
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("Setup.exploreAnnotatedGame")
                 }
                 .frame(maxWidth: .infinity)
                 .padding()

@@ -42,6 +42,83 @@ final class SwiftChessDemoUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testAnnotatedStudyBranchesAndReturnsToGameplay() throws {
+        let app = testApplication()
+        app.launch()
+        try scrollUntilHittable(app.buttons["Setup.exploreAnnotatedGame"], named: "study link", in: app).tap()
+
+        let current = app.staticTexts["ChessUI.study.current"]
+        let comment = app.staticTexts["ChessUI.study.comment"]
+        let evaluation = app.descendants(matching: .any)["ChessUI.evaluationBar"].firstMatch
+        let markings = app.descendants(matching: .any)["ChessUI.study.markings"].firstMatch
+        let scroll = try requireElement(app.scrollViews["ChessUI.study.scroll"], named: "study scroll view")
+
+        @discardableResult
+        func reveal(_ element: XCUIElement, towardTopIfMissing: Bool = false,
+                    forTap: Bool = false, line: UInt = #line) throws -> XCUIElement {
+            // The board sits above the details on phones and at large type sizes.
+            // Drag the outer viewport, clear of the horizontal move list.
+            let deadline = Date().addingTimeInterval(10)
+            repeat {
+                var viewport = scroll.frame.intersection(app.windows.firstMatch.frame)
+                let navigation = app.navigationBars.firstMatch
+                if navigation.exists, viewport.intersects(navigation.frame) {
+                    let top = max(viewport.minY, navigation.frame.maxY)
+                    viewport = CGRect(x: viewport.minX, y: top, width: viewport.width,
+                                      height: max(0, viewport.maxY - top))
+                }
+                let frame = element.exists ? element.frame : .null
+                let visible = frame.intersection(viewport)
+                if !visible.isEmpty, visible.height > 5, !forTap || element.isHittable { return element }
+                let towardTop = frame.isNull || frame.isEmpty ? towardTopIfMissing : frame.midY < viewport.midY
+                let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: towardTop ? 0.30 : 0.77))
+                let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: towardTop ? 0.77 : 0.30))
+                start.press(forDuration: 0.02, thenDragTo: end)
+            } while Date() < deadline
+            let message = "Could not reveal study element \(element)"
+            XCTFail(message, line: line)
+            throw UITestFailure(description: message)
+        }
+
+        func select(_ control: String, expecting position: String, line: UInt = #line) throws {
+            let isNext = control == "next"
+            try reveal(app.buttons["ChessUI.study.\(control)"], towardTopIfMissing: isNext,
+                       forTap: true, line: line).tap()
+            try reveal(current, towardTopIfMissing: !isNext, line: line)
+            XCTAssertTrue(current.wait(for: \.label, toEqual: position, timeout: 5), line: line)
+        }
+
+        XCTAssertEqual(try reveal(current).label, "Starting position")
+        try select("next", expecting: "1. e4")
+        try select("continuation.e7e6", expecting: "1... e6")
+        XCTAssertTrue(try reveal(comment).label.contains("French"))
+        try select("returnToMainLine", expecting: "1. e4")
+
+        try select("continuation.c7c5", expecting: "1... c5")
+        XCTAssertTrue(try reveal(comment).label.contains("Sicilian"))
+        try reveal(evaluation)
+        try reveal(app.staticTexts["Evaluation depth 14"])
+        try select("continuation.b1c3", expecting: "2. Nc3")
+        try reveal(app.staticTexts["Interesting move (!?)"])
+        try reveal(app.staticTexts["Move time 0:00:03"])
+        XCTAssertFalse(evaluation.exists)
+        try select("returnToMainLine", expecting: "1. e4")
+
+        try select("next", expecting: "1... e5")
+        try reveal(evaluation)
+        try reveal(app.staticTexts["Clock 0:04:58"])
+        try reveal(markings)
+        try select("next", expecting: "2. Nf3")
+        XCTAssertEqual(try reveal(comment).label, "White develops with an attack on e5.")
+        XCTAssertFalse(evaluation.exists)
+        XCTAssertFalse(app.staticTexts["Clock 0:04:58"].exists)
+        XCTAssertFalse(markings.exists)
+
+        try requireElement(app.navigationBars.buttons.firstMatch, named: "back to setup").tap()
+        try requireElement(app.buttons["Start Game"], named: "start game after browsing").tap()
+        try requireElement(app.descendants(matching: .any)["Game.boardState"].firstMatch, named: "game board")
+    }
+
     func testWhiteGameFlowCompletesFourFullMoves() throws {
         let app = moveSmokeTestApplication(id: "white-four-move-smoke")
         app.launch()

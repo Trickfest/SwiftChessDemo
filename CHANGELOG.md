@@ -7,6 +7,10 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+- Add **Explore an Annotated Game** to setup. The bundled opening study
+  demonstrates SwiftChessTools variation navigation, comments, and recorded
+  annotations independently of a live engine session.
+
 ## 1.10.1 - 2026-11-30
 
 - Resolve MaiaEmbedded 2.1.0 through SwiftPM, including the checksum-pinned
