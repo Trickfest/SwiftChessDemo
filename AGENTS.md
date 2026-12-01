@@ -8,8 +8,9 @@
   `SFEngine`; its ignored NNUE file is copied into the built app bundle.
 - `ArasanEmbedded`: remote Swift package dependency that provides
   `ArasanEngine`.
-- `MaiaEmbedded`: exact public Swift package dependency. Its manifest declares
-  the NuGet-derived ONNX Runtime XCFramework and verification checksum.
+- `MaiaEmbedded`: exact public Swift package dependency providing
+  `MaiaEmbedded` and `MaiaUCI`. Its manifest declares the NuGet-derived ONNX
+  Runtime XCFramework and verification checksum.
 - `SwiftChessDemo.xcodeproj/`: Xcode project; assets live in `SwiftChessDemo/Assets.xcassets`.
 
 Public and local development both expect `SwiftChessDemo`, `SwiftChessTools`,
@@ -146,10 +147,10 @@ source dependencies locally.
 
 ## Maia integration
 
-The app uses MaiaEmbedded and MaiaUCI through the remote SwiftPM reference
-recorded in `Package.resolved`. Use the sibling paths for Stockfish and
-SwiftChessTools and the public remote Arasan package. Keep copied dependencies,
-runtime binaries, and model weights out of commits. See Docs/MAIA.md.
+The app uses MaiaEmbedded and MaiaUCI for comparison and play through one
+game-scoped native session. Retain the public package references for Maia and
+Arasan and the sibling paths for Stockfish and SwiftChessTools. Keep copied
+dependencies, runtime binaries, and model weights out of commits. See Docs/MAIA.md.
 
 The user requested avoiding unattended UI tests and postponing physical-device
 access to the final stage. Use Scripts/validate.sh --headless for non-UI tests

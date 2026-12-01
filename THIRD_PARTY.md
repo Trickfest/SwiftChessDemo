@@ -2,8 +2,9 @@
 
 This repo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 checkouts next to `SwiftChessDemo`. Swift Package Manager resolves
-`ArasanEmbedded` and `MaiaEmbedded` from GitHub and verifies MaiaEmbedded's
-separately hosted runtime archive. The parent folder can be any local directory.
+`ArasanEmbedded` and `MaiaEmbedded` from their public GitHub releases and
+verifies MaiaEmbedded's separately hosted runtime archive. The parent folder
+can be any local directory.
 
 SwiftChessDemo's original source code is licensed under the MIT License in
 `LICENSE`. This keeps the demo useful as reference code for apps built with
@@ -51,14 +52,14 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Release `v2.1.0` from the public SwiftPM dependency, with its revision recorded
-  in `Package.resolved`.
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.12.0, with its
+  revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).
 - Package/model license: AGPL-3.0-only; retained copy in LICENSES/AGPL-3.0.txt.
 - Original source/checkpoint/export identities and retained notices:
-  https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Provenance.md and
-  https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/THIRD_PARTY_NOTICES.md.
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.2.0/Docs/Provenance.md and
+  https://github.com/Trickfest/MaiaEmbedded/blob/v2.2.0/THIRD_PARTY_NOTICES.md.
 - The ONNX Runtime XCFramework includes its MIT license and third-party
   notices. Preserve them when distributing a built app.
   [Runtime archive release](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)

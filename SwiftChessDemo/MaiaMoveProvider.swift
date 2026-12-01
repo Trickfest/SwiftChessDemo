@@ -15,11 +15,8 @@ import MaiaEmbedded
 /// Maia owns its state and never redirects the process's C++ streams.
 private final class MaiaEngineTransport: EmbeddedEngineTransport, @unchecked Sendable {
     private let engine: MaiaEngine
-    init(lineHandler: @escaping @Sendable (String) -> Void) throws {
-        guard let url = Bundle.main.url(forResource: "maia3-79m", withExtension: "onnx") else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        engine = MaiaEngine(configuration: .init(model: .init(modelURL: url)), lineHandler: lineHandler)
+    init(model: MaiaSession, lineHandler: @escaping @Sendable (String) -> Void) throws {
+        engine = MaiaEngine(session: model, lineHandler: lineHandler)
         try engine.start()
     }
     nonisolated func sendCommand(_ command: String) { engine.sendCommand(command) }
@@ -31,11 +28,21 @@ private final class MaiaEngineTransport: EmbeddedEngineTransport, @unchecked Sen
 @MainActor
 final class MaiaMoveProvider: DemoEngineProvider {
     private let session: EmbeddedEngineProviderSession
+    private let model: MaiaSession?
+    private var isClosed = false
+
     init(eventHandler: @escaping DemoEngineEventHandler) {
+        let model = Bundle.main.url(forResource: "maia3-79m", withExtension: "onnx").map {
+            MaiaSession(configuration: .init(modelURL: $0))
+        }
+        self.model = model
         session = EmbeddedEngineProviderSession(
             engineKind: .maia, startupSequence: .providerSendsUCI,
             lifecycleCoordinator: .shared,
-            transportFactory: { try MaiaEngineTransport(lineHandler: $0) },
+            transportFactory: { lineHandler in
+                guard let model else { throw MaiaError.modelNotFound }
+                return try MaiaEngineTransport(model: model, lineHandler: lineHandler)
+            },
             eventHandler: eventHandler)
     }
     let engineKind: DemoEngineKind = .maia
@@ -47,4 +54,32 @@ final class MaiaMoveProvider: DemoEngineProvider {
         session.cancelAnalysisSearch(queueReplacement: queueReplacement)
     }
     func stop() { session.stop() }
+
+    /// The comparison and UCI adapter use one native model for this game.
+    func compare(_ request: MaiaRequest, ratings: [MaiaRatingPair]) async throws -> [MaiaPrediction] {
+        guard let model else { throw MaiaError.modelNotFound }
+        await EmbeddedEngineLifecycleCoordinator.shared.waitForPendingTeardown()
+        try checkComparisonIsActive()
+        try await model.prepare()
+        try checkComparisonIsActive()
+        return try await model.compare(request, ratings: ratings)
+    }
+
+    /// Drain the UCI adapter first. The actor drains any in-flight comparison
+    /// before unloading, and the coordinator gates the next game's model load.
+    func closeGame() {
+        guard !isClosed else { return }
+        isClosed = true
+        stop()
+        if let model {
+            EmbeddedEngineLifecycleCoordinator.shared.enqueueLifecycleOperation {
+                await model.unload()
+            }
+        }
+    }
+
+    private func checkComparisonIsActive() throws {
+        try Task.checkCancellation()
+        if isClosed { throw CancellationError() }
+    }
 }

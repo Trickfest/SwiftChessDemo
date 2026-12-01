@@ -557,6 +557,32 @@ final class GameViewModel: ObservableObject {
 
     var livePositionFEN: String { fenSerializer.fen(from: liveGame.position) }
 
+    /// Captures the board under the replay cursor and the recorded prefix that
+    /// produced it. The following move is available for comparing a past choice.
+    var maiaComparisonPosition: MaiaComparisonPosition? {
+        guard let ply = selectedMovePly, (0...timeline.moveCount).contains(ply) else { return nil }
+        let nextMove = ply < timeline.moveCount ? timeline.moveRecords[ply] : nil
+        return MaiaComparisonPosition(
+            fen: positionFEN,
+            initialFEN: fenSerializer.fen(from: timeline.initialPosition),
+            moves: timeline.moves.prefix(ply).map(\.description),
+            ply: ply,
+            isBrowsingHistory: isBrowsingHistory,
+            sideToMove: displayedSideToMove,
+            lastMoveSAN: ply > 0 ? timeline.moveRecords[ply - 1].san : nil,
+            playedMoveUCI: nextMove?.move.description
+        )
+    }
+
+    func compareMaiaRatings(
+        at position: MaiaComparisonPosition, ratings: [Int], opponentRating: Int
+    ) async throws -> MaiaComparisonResult {
+        guard let provider = maiaProvider as? MaiaMoveProvider else {
+            throw MaiaComparisonError.unavailable
+        }
+        return try await position.compare(using: provider, ratings: ratings, opponentRating: opponentRating)
+    }
+
     /// Historical scores must match the selected position exactly.
     var displayedRecordedEvaluation: RecordedEvaluation? {
         guard isBrowsingHistory, let ply = selectedMovePly,
@@ -1064,6 +1090,7 @@ final class GameViewModel: ObservableObject {
     /// Called when the view disappears; ensures background work stops.
     func cleanup() {
         stopEngineIfNeeded()
+        (maiaProvider as? MaiaMoveProvider)?.closeGame()
     }
 
     /// Starts automatic scenario playback from the current position.

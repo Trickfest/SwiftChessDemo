@@ -38,7 +38,6 @@ Maia is the third embedded engine. Download its model before opening Xcode.
 Scripts/download-maia-model.sh
 ```
 
-Xcode resolves MaiaEmbedded and MaiaUCI from the pinned public release.
 SwiftPM downloads and verifies the NuGet-derived ONNX Runtime XCFramework
 declared by MaiaEmbedded. The app bundles the ignored 316 MB model from
 `Resources/Models`.
@@ -49,7 +48,19 @@ Maia still chooses its moves and suggestions. No Maia compatibility score is
 recorded as engine evaluation. Move-time controls do not change Maia strength.
 
 Both human colors and Maia versus Stockfish/Arasan are supported.
-See [Maia integration](Docs/MAIA.md) for lifecycle, validation and final device checks.
+See [Maia integration](Docs/MAIA.md) for setup and validation.
+
+### Compare Maia ratings
+
+Start a game and tap **Compare Maia Ratings** below the board. Pick three
+ratings for the side to move and see Maia's predicted move percentages side
+by side against the same opponent rating. The tool is available in either game
+mode with any selected engine.
+
+Use the move list or replay controls to revisit an earlier position before
+opening the panel. The board preview shows which position Maia is predicting,
+and the **Played** badge marks the game's recorded reply when available. See
+[how the comparison works](Docs/MAIA.md#compare-maia-ratings).
 
 ## Screenshots
 
@@ -74,14 +85,14 @@ supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.11.0 uses these coordinated source versions.
+SwiftChessDemo 1.12.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.5.0 | Local sibling checkout for annotated studies and move navigation |
 | StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
-| MaiaEmbedded | 2.1.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
+| MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
 | ONNX Runtime | 1.24.2 | NuGet-derived XCFramework resolved and verified by SwiftPM |
 
 These engines embed Stockfish upstream `cc5e425c` with SFNNv20 weights
@@ -93,8 +104,6 @@ local path dependencies.
 
 ### Checkout layout
 
-Public checkout layout:
-
 SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
 GitHub. The parent folder can be any local directory.
@@ -103,7 +112,7 @@ GitHub. The parent folder can be any local directory.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.11.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.12.0 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.16.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
@@ -125,13 +134,13 @@ Xcode or building it with `xcodebuild`:
 (cd SwiftChessDemo && Scripts/download-maia-model.sh)
 ```
 
-The project uses `Package.resolved` to pin MaiaEmbedded and ArasanEmbedded.
+The tagged project uses `Package.resolved` to pin MaiaEmbedded and ArasanEmbedded.
 MaiaEmbedded's manifest pins the runtime archive by URL and SHA-256 checksum.
 The built app runs inference offline using the resolved runtime and bundled
 model.
 
-See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for migration
-from 1.10.0 and package resolution troubleshooting.
+See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for upgrade
+steps and package resolution troubleshooting.
 
 The Stockfish download script chooses and verifies the network required by its
 vendored source. The Xcode project copies that sibling file into the app bundle

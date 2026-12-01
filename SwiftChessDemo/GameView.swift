@@ -24,6 +24,12 @@ struct GameView: View {
     @StateObject private var viewModel: GameViewModel
     /// Last measured board area width, used to keep the board and evaluation bar in sync.
     @State private var boardContainerWidth: CGFloat = 320
+    @State private var maiaComparison: MaiaComparisonPresentation?
+
+    private struct MaiaComparisonPresentation: Identifiable {
+        let id = UUID()
+        let position: MaiaComparisonPosition
+    }
 
     private static let regularMaxBoardAreaWidth: CGFloat = 720
     private static let compactMaxBoardAreaWidth: CGFloat = 620
@@ -91,6 +97,15 @@ struct GameView: View {
             guard let announcement else { return }
             AccessibilityNotification.Announcement(announcement.message).post()
         }
+        .sheet(item: $maiaComparison) { comparison in
+            MaiaComparisonView(
+                position: comparison.position,
+                perspective: viewModel.playerColor,
+                boardTheme: viewModel.boardTheme,
+                pieceSet: viewModel.pieceSet,
+                compare: viewModel.compareMaiaRatings
+            )
+        }
         .alert(item: $viewModel.activeAlert) { alert in
             switch alert {
             case .resignConfirmation:
@@ -156,10 +171,52 @@ struct GameView: View {
 
             moveNavigation
 
+            compareMaiaRatingsButton
+
             if viewModel.showsUITestMoveControls {
                 uiTestMoveControls
             }
         }
+    }
+
+    private var compareMaiaRatingsButton: some View {
+        Button {
+            if let position = viewModel.maiaComparisonPosition {
+                maiaComparison = MaiaComparisonPresentation(position: position)
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 34)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Compare Maia Ratings")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("Compare likely moves for this position")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minHeight: 44)
+            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(.rect(cornerRadius: 12))
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Compare Maia Ratings")
+        .accessibilityHint("Opens a comparison of likely moves from the displayed board")
+        .accessibilityIdentifier("Game.compareMaiaRatings")
     }
 
     /// Browsing displays the selected position's recorded score, if available.

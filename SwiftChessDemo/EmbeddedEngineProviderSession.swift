@@ -67,7 +67,7 @@ final class EmbeddedEngineLifecycleCoordinator: @unchecked Sendable {
         }
     }
 
-    private func enqueueLifecycleOperation(_ operation: @escaping @Sendable () async -> Void) {
+    func enqueueLifecycleOperation(_ operation: @escaping @Sendable () async -> Void) {
         lock.lock()
         let previousTeardown = teardownTail
         let teardown = Task.detached(priority: .utility) {

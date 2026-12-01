@@ -7,6 +7,15 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.12.0 - 2026-11-30
+
+- Add **Compare Maia Ratings** below the game board. Compare predicted move
+  probabilities across three ratings for either the live board or a replay
+  position, with the recorded choice highlighted when available.
+- Share a single loaded Maia model between gameplay and comparison.
+- Pin the public MaiaEmbedded 2.2.0 source release through SwiftPM and retain
+  the verified ONNX Runtime 1.24.2 archive and separately provisioned model.
+
 ## 1.11.0 - 2026-11-30
 
 - Add **Explore an Annotated Game** to setup. The bundled opening study

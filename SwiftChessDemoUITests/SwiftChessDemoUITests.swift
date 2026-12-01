@@ -963,6 +963,68 @@ final class SwiftChessDemoUITests: XCTestCase {
         attachScreenshot(from: app, named: "History - human return to live")
     }
 
+    func testMaiaRatingComparisonUsesDisplayedHistoryPosition() throws {
+        let app = scenarioTestApplication(id: "ruy-lopez-long")
+        app.launch()
+        try requireElement(app.buttons["Start Game"], named: "start game button").tap()
+        try waitForHistory(selected: 20, live: 20, browsing: false, in: app, timeout: 15)
+
+        try revealHistoryElement(app.buttons["ChessUI.moveNavigation.start"], in: app).tap()
+        try revealHistoryElement(app.buttons["ChessUI.moveNavigation.next"], in: app).tap()
+        try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
+        let historicalFEN = try displayedFEN(in: app)
+
+        let compare = app.buttons["Game.compareMaiaRatings"]
+        try revealHistoryElement(compare, in: app).tap()
+        let position = try requireElement(
+            app.descendants(matching: .any)["MaiaComparison.position"].firstMatch,
+            named: "Maia comparison position"
+        )
+        XCTAssertTrue(position.label.contains("Black to move"))
+        XCTAssertTrue(position.label.contains("e4"))
+
+        for (index, rating) in ["1200", "1600", "2000"].enumerated() {
+            let control = try requireElement(
+                app.descendants(matching: .any)["MaiaComparison.rating.\(index)"].firstMatch,
+                named: "Maia mover rating \(index + 1)"
+            )
+            let description = control.label + (control.value as? String ?? "")
+            XCTAssertTrue(description.contains(rating), "Missing default mover rating \(rating)")
+        }
+        let opponent = try requireElement(
+            app.descendants(matching: .any)["MaiaComparison.opponentRating"].firstMatch,
+            named: "Maia opponent rating"
+        )
+        XCTAssertTrue((opponent.label + (opponent.value as? String ?? "")).contains("1600"))
+
+        // Compare the three model predictions for the recorded reply without
+        // binding the test to the model's exact probabilities or ordering.
+        let reply = app.descendants(matching: .any)["MaiaComparison.move.e5"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 20), "Missing model predictions for e5")
+        XCTAssertTrue(reply.label.contains("played"))
+        let probabilities = try XCTUnwrap(reply.value as? String)
+        XCTAssertEqual(probabilities.filter { $0 == "%" }.count, 3)
+
+        let firstRating = app.descendants(matching: .any)["MaiaComparison.rating.0"].firstMatch
+        try select("1400", from: firstRating, in: app)
+        let updatedReply = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard reply.exists, let updatedProbabilities = reply.value as? String else { return false }
+                return updatedProbabilities.hasPrefix("1400,")
+                    && updatedProbabilities.filter { $0 == "%" }.count == 3
+                    && updatedProbabilities.replacingOccurrences(of: "1400,", with: "1200,") != probabilities
+            },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [updatedReply], timeout: 10), .completed)
+        XCTAssertTrue((firstRating.label + (firstRating.value as? String ?? "")).contains("1400"))
+        attachScreenshot(from: app, named: "Maia comparison - recorded position")
+
+        try requireElement(app.buttons["MaiaComparison.done"], named: "close Maia comparison").tap()
+        try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
+        XCTAssertEqual(try displayedFEN(in: app), historicalFEN)
+    }
+
     func testHistoryDirectSelectionScrollsAndPreservesDisplayPreferences() throws {
         let app = scenarioTestApplication(id: "ruy-lopez-long")
         app.launch()

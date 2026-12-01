@@ -1,7 +1,6 @@
 # Maia integration
 
-SwiftChessDemo integrates Maia through the public MaiaEmbedded 2.1.0 package.
-Xcode resolves the pinned source release and links MaiaEmbedded and MaiaUCI.
+SwiftChessDemo links MaiaEmbedded for direct prediction and MaiaUCI for play.
 SwiftPM downloads the NuGet-derived ONNX Runtime 1.24.2 XCFramework and checks
 its SHA-256 against the value in MaiaEmbedded's manifest.
 
@@ -22,19 +21,23 @@ xcodebuild -resolvePackageDependencies -project SwiftChessDemo.xcodeproj -scheme
 
 If the artifact fails to download or fails verification, follow the package's
 recovery steps.
-[MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Troubleshooting.md)
+[MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.2.0/Docs/Troubleshooting.md)
 
-When upgrading from SwiftChessDemo 1.10.0, open the updated project and resolve
-packages again. The project now uses the MaiaEmbedded GitHub URL in place of
-its previous app-local checkout. An existing verified model can be reused.
+When upgrading to SwiftChessDemo 1.12.0, open the updated project and resolve
+packages again. Xcode fetches MaiaEmbedded 2.2.0, which provides the rating
+comparison API and the shared session for MaiaUCI. An existing verified model
+can be reused. Projects upgrading from SwiftChessDemo 1.10.0 also move from a
+script-provisioned Maia checkout to the public SwiftPM dependency.
 
 The project copies its pinned, ignored `Resources/Models/maia3-79m.onnx` into
 the app bundle. `MaiaMoveProvider`
 adapts MaiaUCI to EmbeddedEngineProviderSession, following the other provider
-facades. MaiaSettings owns app controls; no app policy moves into the package.
-The shared coordinator awaits Maia's asynchronous native cleanup before starting
-a replacement transport. This avoids unnecessary simultaneous mobile model loads.
-Stockfish/Arasan keep their existing process-stream ownership rules.
+facades. MaiaSettings owns the gameplay controls. The provider shares a single
+game-scoped MaiaSession between the UCI adapter and the comparison panel. The
+session loads on first use and stays warm for the game. When leaving the game,
+the shared coordinator drains the adapter and the native session before a
+new game can load its model. Stockfish and Arasan keep their serialized
+process-stream ownership.
 
 ## Behavior
 
@@ -81,6 +84,26 @@ the appropriate game/analysis work; evaluation failure does not stall playback.
 Policy text is shown for Maia suggestions, avoiding fleeting layout changes
 from the move-producing policy stream.
 
+## Compare Maia ratings
+
+Open **Compare Maia Ratings** below the board in Human vs Engine or Engine vs
+Engine with any selected engine. The panel captures the displayed position
+when opened, including a position selected through the replay controls. Its
+preview identifies the position and side to move while play or replay can
+advance behind the panel.
+
+Choose three mover ratings and a single opponent rating. The table updates
+automatically. Maia uses the same model, position, and recorded board history
+for all three columns. The percentages are the original legal-move probabilities
+before Temperature and Top P are used for sampling. They describe predicted
+human choices at Lichess rating levels. Stockfish evaluation remains on the
+game board.
+
+The table puts the actual recorded move first when available, then shows the
+three most likely moves from each column. **Other moves** combines the remaining
+probabilities. Closing the panel returns to the game with its engine settings
+and replay selection intact.
+
 ## Local verification
 
 ```sh
@@ -99,20 +122,27 @@ completed-game settings changes and their use by Play Again,
 both player colors, stale probability/evaluation events, separate score/move ownership,
 shared lifecycle behavior and real Maia-versus-Stockfish/Arasan games with each
 color assignment. Existing Stockfish and Arasan unit/integration cases still run.
-Exact engine moves or strength are not asserted.
+The comparison UI test opens a historical position, checks its recorded move
+and the model's probabilities, changes a rating, and confirms the replay cursor
+is preserved.
+
+For a comparison smoke check, start a game, open **Compare Maia Ratings**, and
+change one of the three ratings. After at least one reply has been played,
+revisit the position before it and reopen the comparison. The reply appears
+first with the **Played** badge.
 
 For a live UI smoke check, start an Engine vs Engine game and select Maia for
 White. Tap **Step** and confirm that the move list records one White move.
 
-The package's native inference and hardware validation are maintained in
-[MaiaEmbedded Testing](https://github.com/Trickfest/MaiaEmbedded/blob/v2.1.0/Docs/Testing.md).
-For a fresh public checkout with an empty SwiftPM cache, follow the
-[setup instructions](../README.md#setup). SwiftPM fetches the Arasan and Maia
-packages from GitHub and verifies the separately hosted runtime archive.
+The [MaiaEmbedded testing guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.2.0/Docs/Testing.md)
+covers the package's native inference and hardware validation. For a fresh
+checkout with an empty SwiftPM cache, follow the
+[setup instructions](../README.md#setup). SwiftPM verifies the separately hosted
+runtime archive.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.11.0 pins public MaiaEmbedded 2.1.0 and ArasanEmbedded 1.7.0
+SwiftChessDemo 1.12.0 pins public MaiaEmbedded 2.2.0 and ArasanEmbedded 1.7.0
 in `Package.resolved`. MaiaEmbedded selects the checksum-pinned ONNX Runtime
 1.24.2 archive. Use the matching SwiftChessTools 1.5.0 and StockfishEmbedded
 1.16.0 sibling source tags. The model download script verifies the model
