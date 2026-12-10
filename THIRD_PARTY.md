@@ -26,9 +26,9 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
   - Upstream: https://github.com/Trickfest/StockfishEmbedded
   - Path: `../StockfishEmbedded`
   - Product: `SFEngine` (local Swift package)
-  - Coordinated source release: `1.16.0`, embedding Stockfish upstream
-    `cc5e425ce9a2ef7b19b7a57d5394b4f5779c5a72`. Requires
-    `nn-684d0e60e71d.nnue`.
+  - Coordinated source release: `1.17.0`, embedding Stockfish upstream
+    `feb944e2d7a5549e46a7fa741422e2729b4be706`. Requires
+    `nn-6abd563d6cfa.nnue`.
   - Runtime asset: the verified sibling NNUE file is copied into the app bundle
     and supplied to the engine by local file URL.
   - License: GNU General Public License v3.0 in `../StockfishEmbedded/LICENSE`
@@ -37,10 +37,10 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
     GPLv3 license text and corresponding source information required by GPLv3.
 - ArasanEmbedded
   - Upstream: https://github.com/Trickfest/ArasanEmbedded
-  - Minimum and resolved release: `1.7.0` at
-    `172a464775a59dd99d532af80c195c37757676be`, as recorded in `Package.resolved`.
-    This embeds Arasan upstream `f9b4f5e5b17b7cb060387918a0946265072310fb`
-    and its bundled `arasanv11-20261117.nnue` network.
+  - Minimum and resolved release: `1.8.0` at
+    `7d19d3384575fd6c5d28fa633caa4543bba05a41`, as recorded in `Package.resolved`.
+    This embeds Arasan upstream `0b3ed483ce5ec56bb2690837a802089f99cf92af`
+    and its bundled `arasanv11-20261205.nnue` network.
   - Product: `ArasanEmbedded`
   - License: MIT License in the package's `LICENSE`
   - Includes selected Arasan engine source, distributed under Arasan's
@@ -52,7 +52,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.12.0, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.13.0, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).

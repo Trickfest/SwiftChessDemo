@@ -6,7 +6,7 @@ SIMULATOR_DESTINATION="${SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION:-platform=iOS Si
 TEST_DERIVED_DATA="${SWIFT_CHESS_DEMO_TEST_DERIVED_DATA:-.build/xcode-swiftchessdemo}"
 RELEASE_DERIVED_DATA="${SWIFT_CHESS_DEMO_RELEASE_DERIVED_DATA:-.build/xcode-swiftchessdemo-release}"
 SOURCE_PACKAGES_DIR="${SWIFT_CHESS_DEMO_SOURCE_PACKAGES_DIR:-$TEST_DERIVED_DATA/SourcePackages}"
-EXPECTED_MARKETING_VERSION="1.12.0"
+EXPECTED_MARKETING_VERSION="1.13.0"
 STOCKFISH_EVALUATE_HEADER="../StockfishEmbedded/ThirdParty/Stockfish/src/evaluate.h"
 
 cd "$ROOT_DIR"
@@ -151,11 +151,11 @@ if ! cmp -s "$maia_model_path" "$app_bundle/maia3-79m.onnx"; then
   printf '%s\n' 'Release app is missing the exact provisioned Maia model.' >&2; exit 1
 fi
 
-arasan_nnue="$app_bundle/ArasanEmbedded_ArasanEmbedded.bundle/arasanv11-20261117.nnue"
+arasan_nnue="$app_bundle/ArasanEmbedded_ArasanEmbedded.bundle/arasanv11-20261205.nnue"
 if [[ ! -f "$arasan_nnue" ]] ||
-  [[ "$(wc -c < "$arasan_nnue" | tr -d ' ')" != "35728640" ]] ||
+  [[ "$(wc -c < "$arasan_nnue" | tr -d ' ')" != "35217152" ]] ||
   [[ "$(shasum -a 256 "$arasan_nnue" | awk '{print $1}')" != \
-    "56a2efb6b1d007719a9b123b695b6740c3810f2fab59d7dfc740d8669a6c4ca1" ]]; then
+    "8c0299586f84a3366cbc7e1dd302fcc4faa9f3b238cee3aa5651f6e25400c635" ]]; then
   printf '%s\n' 'Release app is missing the exact Arasan version-11 network.' >&2
   exit 1
 fi

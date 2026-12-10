@@ -85,22 +85,24 @@ supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.12.0 uses these coordinated source versions.
+SwiftChessDemo 1.13.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.5.0 | Local sibling checkout for annotated studies and move navigation |
-| StockfishEmbedded | 1.16.0 | Local sibling checkout and its verified NNUE asset |
-| ArasanEmbedded | 1.7.0 | Published remote revision recorded in Package.resolved |
+| StockfishEmbedded | 1.17.0 | Local sibling checkout and its verified NNUE asset |
+| ArasanEmbedded | 1.8.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
 | ONNX Runtime | 1.24.2 | NuGet-derived XCFramework resolved and verified by SwiftPM |
 
-These engines embed Stockfish upstream `cc5e425c` with SFNNv20 weights
-`nn-684d0e60e71d.nnue` and Arasan upstream `f9b4f5e` with retrained version-11
-weights `arasanv11-20261117.nnue`. The Arasan requirement starts at 1.7.0 and
-accepts compatible releases within major version 1. The lockfile selects 1.7.0.
+These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
+`nn-6abd563d6cfa.nnue` and Arasan upstream `0b3ed483` with retrained version-11
+weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.0 and
+accepts compatible releases within major version 1. The lockfile selects 1.8.0.
 Use the listed source tags for sibling checkouts because SwiftPM does not pin
-local path dependencies.
+local path dependencies. When upgrading, check out StockfishEmbedded 1.17.0 and
+rerun its network helper before building the Demo. Resolve Xcode packages to
+load the new Arasan release and its bundled network.
 
 ### Checkout layout
 
@@ -112,9 +114,9 @@ GitHub. The parent folder can be any local directory.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.12.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.13.0 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
-git clone --branch v1.16.0 https://github.com/Trickfest/StockfishEmbedded.git
+git clone --branch v1.17.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
 The resulting layout should be:

@@ -7,6 +7,14 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.13.0 - 2026-12-09
+
+- Use StockfishEmbedded 1.17.0 with upstream Stockfish `feb944e2` and the new
+  `nn-6abd563d6cfa.nnue` weights. The app copies the verified network from
+  the sibling checkout.
+- Resolve ArasanEmbedded 1.8.0 with upstream Arasan `0b3ed483` and the
+  retrained `arasanv11-20261205.nnue` network from its SwiftPM bundle.
+
 ## 1.12.0 - 2026-11-30
 
 - Add **Compare Maia Ratings** below the game board. Compare predicted move
