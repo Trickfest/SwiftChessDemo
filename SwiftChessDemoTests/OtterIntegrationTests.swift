@@ -47,13 +47,13 @@ final class OtterIntegrationTests: XCTestCase {
         for color in [PieceColor.white, .black] {
             let model = GameViewModel(
                 playerColor: color, pieceSet: .artDecoMonochrome, boardTheme: .classicGreen,
-                startingEngine: .otter, startingOtterSettings: OtterSettings(temperature: 0),
+                startingEngine: .otter,
                 minimumEngineThinkingSeconds: 0
             )
             model.setEvaluationBarVisible(false)
             model.startIfNeeded()
             XCTAssertEqual(model.selectedEngineKind, .otter)
-            XCTAssertEqual(model.otterSettings.temperature, 0)
+            XCTAssertEqual(model.otterSettings, OtterSettings())
             if color == .white {
                 model.handleUserMove(move: try Move(string: "e2e4"), isLegal: true)
             }
@@ -65,6 +65,8 @@ final class OtterIntegrationTests: XCTestCase {
             XCTAssertEqual(model.liveMoveCount, ply)
             XCTAssertEqual(model.sideToMove, color)
             XCTAssertNil(model.evaluationEngineKind)
+            model.setOtterSettings(OtterSettings(temperature: 0.8))
+            XCTAssertEqual(model.otterSettings.temperature, 0.8)
             model.setSuggestionArrowCount(2)
             for _ in 0..<500 {
                 if !model.moveLikelihoods.isEmpty { break }

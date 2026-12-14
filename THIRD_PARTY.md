@@ -53,7 +53,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.14.0, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.14.1, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).

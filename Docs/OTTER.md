@@ -1,9 +1,11 @@
 # Otter in SwiftChessDemo
 
-Choose **Human vs Engine → Opponent → Otter** to play either color. Expand
-**Otter settings** before starting if you want Otter's first move as White
-to use different settings. You can also switch engines from a game. In
-**Engine vs Engine**, choose Otter for White, Black or both on the game
+Choose **Human vs Engine → Opponent → Otter** to play either color. Tap
+**Start Game**, then expand **Otter settings** on the game screen. If you
+play Black, Otter opens with its default settings. You can change settings
+on your turn, just as you can with Maia.
+
+In **Engine vs Engine**, choose Otter for White, Black or both on the game
 screen. Each color keeps its own settings for this game, including across
 engine changes and **Play Again**. Randomized engine selection includes Otter.
 

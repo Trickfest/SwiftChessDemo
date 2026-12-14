@@ -7,6 +7,11 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.14.1 - 2026-12-14
+
+- Keep Otter and Maia settings on the game screen only. Choose your opponent
+  at setup as before. When you play Black, Otter opens with its default settings.
+
 ## 1.14.0 - 2026-12-13
 
 - Add OtterEmbedded 1.0.0 as a fourth engine for human play, either side of

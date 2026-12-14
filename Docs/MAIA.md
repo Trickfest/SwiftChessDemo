@@ -139,7 +139,7 @@ runtime archive.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.14.0 pins public MaiaEmbedded 2.2.0 and ArasanEmbedded 1.8.0
+SwiftChessDemo 1.14.1 pins public MaiaEmbedded 2.2.0 and ArasanEmbedded 1.8.0
 in `Package.resolved`. MaiaEmbedded selects the checksum-pinned ONNX Runtime
 1.24.2 archive. Use the matching SwiftChessTools 1.5.0 and StockfishEmbedded
 1.17.1 sibling source tags. The model download script verifies the model

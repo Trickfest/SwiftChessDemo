@@ -56,7 +56,6 @@ struct ContentView: View {
     /// Top-level mode for manually started games.
     @State private var gameMode: DemoGameMode
     @State private var engine = GameViewModel.initialEngineKind
-    @State private var otterSettings = OtterSettings()
 
     /// Creates the setup view and applies scenario defaults when requested.
     init(
@@ -92,11 +91,6 @@ struct ContentView: View {
                             .pickerStyle(.menu)
                             .labelsHidden()
                             .accessibilityIdentifier("Setup.opponent")
-                        }
-                        if engine == .otter {
-                            OtterSettingsView(settings: $otterSettings)
-                                .frame(maxWidth: 420)
-                                .accessibilityIdentifier("Setup.otterSettings")
                         }
                     }
 
@@ -156,7 +150,6 @@ struct ContentView: View {
                             boardTheme: .classicGreen,
                             gameMode: requestedScenario == nil ? gameMode : .humanVsEngine,
                             startingEngine: requestedScenario == nil && gameMode == .humanVsEngine ? engine : nil,
-                            startingOtterSettings: otterSettings,
                             engineDemoConfiguration: engineDemoConfiguration,
                             scenario: requestedScenario
                         )

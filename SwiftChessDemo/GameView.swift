@@ -49,7 +49,6 @@ struct GameView: View {
         boardTheme: ChessBoardTheme,
         gameMode: DemoGameMode = .humanVsEngine,
         startingEngine: DemoEngineKind? = nil,
-        startingOtterSettings: OtterSettings = .init(),
         engineDemoConfiguration: EngineDemoConfiguration = .defaultConfiguration(),
         scenario: GameScenario? = nil
     ) {
@@ -60,7 +59,6 @@ struct GameView: View {
                 boardTheme: boardTheme,
                 gameMode: gameMode,
                 startingEngine: startingEngine,
-                startingOtterSettings: startingOtterSettings,
                 engineDemoConfiguration: engineDemoConfiguration,
                 scenario: scenario
             )

@@ -422,10 +422,13 @@ final class SwiftChessDemoUITests: XCTestCase {
         try requireElement(app.buttons["Play as Black"], named: "play as Black").tap()
         let opponent = app.descendants(matching: .any)["Setup.opponent"].firstMatch
         try select("Otter", from: opponent, in: app)
+        XCTAssertFalse(app.descendants(matching: .any)["Otter settings"].firstMatch.exists)
         try requireElement(app.buttons["Start Game"], named: "start game button").tap()
         try waitForGameBoardState(containing: "Engine: Otter", in: app, named: "opening engine")
         try waitForLivePly(atLeast: 1, in: app)
         XCTAssertTrue(try displayedFEN(in: app).contains(FENTurn.black.token))
+        let settings = app.descendants(matching: .any)["Game.otterSettings"].firstMatch
+        try scrollUntilHittable(settings, named: "in-game Otter settings", in: app)
     }
 
     func testOtterVersusMaiaCompletesSixLivePlies() throws {

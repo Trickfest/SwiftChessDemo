@@ -34,14 +34,15 @@ to present an original study using only ChessCore and ChessUI.
 ## Play against Otter or Maia
 
 Choose **Human vs Engine**, your side, and an **Opponent** before **Start Game**.
-When playing Black, your selected engine makes the opening move. Stockfish is
-still the default. To watch a match, choose **Engine vs Engine** and assign
+Configure Maia or Otter on the game screen. When you play Black, the engine
+makes its first move using its default settings. Stockfish remains the default
+opponent. To watch a match, choose **Engine vs Engine** and assign
 either color to any of the four engines, including two copies of the same
 player type. Use **Step** for a single move or **Play** for continuous play.
 
 - **Otter** predicts human moves using two rating bands, recent game history,
-  temperature and simulated time pressure. Expand **Otter settings** on setup
-  or during play. Try temperature 0 for the most likely move or 0.8 for some
+  temperature and simulated time pressure. Expand **Otter settings** during
+  play. Try temperature 0 for the most likely move or 0.8 for some
   variety. The simulated clock never counts down.
 - **Maia** predicts human moves using two Lichess ratings, temperature, Top P
   and optional game history.
@@ -85,7 +86,7 @@ supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.14.0 uses these coordinated source versions.
+SwiftChessDemo 1.14.1 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
@@ -115,7 +116,7 @@ GitHub. The parent folder can be any local directory.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.14.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.14.1 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.17.1 https://github.com/Trickfest/StockfishEmbedded.git
 ```
@@ -345,8 +346,8 @@ Reference-app boundaries:
   SwiftChessTools public API.
 
 Key files to read:
-- `SwiftChessDemo/ContentView.swift`: setup UI for choosing the game mode and
-  human side, opponent and optional Otter settings before the first move.
+- `SwiftChessDemo/ContentView.swift`: setup UI for choosing the game mode,
+  human side and opponent.
 - `SwiftChessDemo/GameView.swift`: board UI, live piece-set, board-theme,
   engine-selection, and none/inside/outside coordinate-label switching during
   play, visible ChessUI status and move-list components, status-row engine

@@ -286,7 +286,6 @@ final class GameViewModel: ObservableObject {
         boardTheme: ChessBoardTheme,
         gameMode: DemoGameMode = .humanVsEngine,
         startingEngine: DemoEngineKind? = nil,
-        startingOtterSettings: OtterSettings = .init(),
         engineDemoConfiguration: EngineDemoConfiguration = .defaultConfiguration(),
         scenario: GameScenario? = nil,
         minimumEngineThinkingSeconds: TimeInterval? = nil,
@@ -315,7 +314,6 @@ final class GameViewModel: ObservableObject {
         self.engineMoveTime = Self.initialEngineMoveTime
         // Default to Stockfish because it was the original demo engine.
         self.selectedEngineKind = startingEngine ?? Self.initialEngineKind
-        if startingOtterSettings.isValid { self.otterSettings = startingOtterSettings }
         // UI tests can lower the minimum visible thinking time while normal demo launches keep it.
         self.minimumEngineThinkingSeconds = Self.normalizedDelay(
             minimumEngineThinkingSeconds ?? Self.initialMinimumEngineThinkingSeconds
