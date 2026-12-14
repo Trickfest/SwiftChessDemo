@@ -412,6 +412,26 @@ final class SwiftChessDemoUITests: XCTestCase {
         try assertHumanVersusLiveEngine("Arasan")
     }
 
+    func testHumanVersusOtterCompletesTwoLiveReplies() throws {
+        try assertHumanVersusLiveEngine("Otter")
+    }
+
+    func testOtterCanMakeTheFirstMoveFromSetup() throws {
+        let app = testApplication()
+        app.launch()
+        try requireElement(app.buttons["Play as Black"], named: "play as Black").tap()
+        let opponent = app.descendants(matching: .any)["Setup.opponent"].firstMatch
+        try select("Otter", from: opponent, in: app)
+        try requireElement(app.buttons["Start Game"], named: "start game button").tap()
+        try waitForGameBoardState(containing: "Engine: Otter", in: app, named: "opening engine")
+        try waitForLivePly(atLeast: 1, in: app)
+        XCTAssertTrue(try displayedFEN(in: app).contains(FENTurn.black.token))
+    }
+
+    func testOtterVersusMaiaCompletesSixLivePlies() throws {
+        try assertLiveEngineMatch(white: "Otter", black: "Maia")
+    }
+
     private func assertHumanVersusLiveEngine(_ engine: String) throws {
         let app = testApplication()
         app.launchEnvironment["SWIFT_CHESS_DEMO_UI_TEST_ENGINE_MOVE_TIME_MS"] = "250"
@@ -470,13 +490,13 @@ final class SwiftChessDemoUITests: XCTestCase {
             app.descendants(matching: .any)["Game.engineDemoPacingPicker"].firstMatch,
             named: "engine demo pacing picker"
         )
-        try select("Fast", from: pacingPicker, in: app)
+        try select("Fast", from: revealHistoryElement(pacingPicker, in: app), in: app)
         try waitForGameBoardState(containing: "Pacing: Fast", in: app, named: "Fast pacing")
         let playbackButton = try requireElement(
             app.descendants(matching: .any)["Game.engineDemoPlayPauseButton"].firstMatch,
             named: "engine demo play button"
         )
-        playbackButton.tap()
+        try revealHistoryElement(playbackButton, in: app).tap()
 
         // Fast playback may advance multiple plies between UI snapshots. Check
         // the recorded moves rather than requiring every intermediate board.
@@ -974,10 +994,10 @@ final class SwiftChessDemoUITests: XCTestCase {
         try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
         let historicalFEN = try displayedFEN(in: app)
 
-        let compare = app.buttons["Game.compareMaiaRatings"]
+        let compare = app.buttons["Game.compareRatings"]
         try revealHistoryElement(compare, in: app).tap()
         let position = try requireElement(
-            app.descendants(matching: .any)["MaiaComparison.position"].firstMatch,
+            app.descendants(matching: .any)["RatingComparison.position"].firstMatch,
             named: "Maia comparison position"
         )
         XCTAssertTrue(position.label.contains("Black to move"))
@@ -985,27 +1005,27 @@ final class SwiftChessDemoUITests: XCTestCase {
 
         for (index, rating) in ["1200", "1600", "2000"].enumerated() {
             let control = try requireElement(
-                app.descendants(matching: .any)["MaiaComparison.rating.\(index)"].firstMatch,
+                app.descendants(matching: .any)["RatingComparison.rating.\(index)"].firstMatch,
                 named: "Maia mover rating \(index + 1)"
             )
             let description = control.label + (control.value as? String ?? "")
             XCTAssertTrue(description.contains(rating), "Missing default mover rating \(rating)")
         }
         let opponent = try requireElement(
-            app.descendants(matching: .any)["MaiaComparison.opponentRating"].firstMatch,
+            app.descendants(matching: .any)["RatingComparison.opponentRating"].firstMatch,
             named: "Maia opponent rating"
         )
         XCTAssertTrue((opponent.label + (opponent.value as? String ?? "")).contains("1600"))
 
         // Compare the three model predictions for the recorded reply without
         // binding the test to the model's exact probabilities or ordering.
-        let reply = app.descendants(matching: .any)["MaiaComparison.move.e5"].firstMatch
+        let reply = app.descendants(matching: .any)["RatingComparison.move.e5"].firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 20), "Missing model predictions for e5")
         XCTAssertTrue(reply.label.contains("played"))
         let probabilities = try XCTUnwrap(reply.value as? String)
         XCTAssertEqual(probabilities.filter { $0 == "%" }.count, 3)
 
-        let firstRating = app.descendants(matching: .any)["MaiaComparison.rating.0"].firstMatch
+        let firstRating = app.descendants(matching: .any)["RatingComparison.rating.0"].firstMatch
         try select("1400", from: firstRating, in: app)
         let updatedReply = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in
@@ -1020,7 +1040,19 @@ final class SwiftChessDemoUITests: XCTestCase {
         XCTAssertTrue((firstRating.label + (firstRating.value as? String ?? "")).contains("1400"))
         attachScreenshot(from: app, named: "Maia comparison - recorded position")
 
-        try requireElement(app.buttons["MaiaComparison.done"], named: "close Maia comparison").tap()
+        let otter = app.segmentedControls["RatingComparison.engine"].buttons["Otter"]
+        try requireElement(otter, named: "Otter comparison").tap()
+        let otterReply = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard reply.exists, let value = reply.value as? String else { return false }
+                return value.hasPrefix("1400–1499,") && value.filter { $0 == "%" }.count == 3
+            },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [otterReply], timeout: 20), .completed)
+        XCTAssertTrue(reply.label.contains("played"))
+        attachScreenshot(from: app, named: "Otter comparison - same recorded position")
+        try requireElement(app.buttons["RatingComparison.done"], named: "close comparison").tap()
         try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
         XCTAssertEqual(try displayedFEN(in: app), historicalFEN)
     }

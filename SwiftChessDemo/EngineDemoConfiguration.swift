@@ -64,11 +64,12 @@ enum EngineDemoPacing: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Engine, move time and independent Maia options for one demo side.
+/// Keep each side's settings even when switching back and forth between engines.
 struct EngineDemoSideConfiguration: Equatable, Sendable {
     var engineKind: DemoEngineKind
     var moveTime: EngineMoveTime
     var maiaSettings = MaiaSettings()
+    var otterSettings = OtterSettings()
 }
 
 /// Optional stress settings that randomize the engine and/or move time per move.

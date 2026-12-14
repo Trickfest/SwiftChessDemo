@@ -11,38 +11,64 @@
 import ChessCore
 import ChessUI
 import SwiftUI
+import OtterEmbedded
 
 /// Compares raw move probabilities for the board shown when this sheet opened.
-struct MaiaComparisonView: View {
+struct RatingComparisonView: View {
     private struct Selection: Equatable {
+        var engine: DemoEngineKind
         var ratings = [1200, 1600, 2000]
         var opponentRating = 1600
         var retryCount = 0
     }
 
     private enum Outcome {
-        case result(MaiaComparisonResult)
+        case result(RatingComparisonResult)
         case failed
     }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selection = Selection()
+    @State private var selection: Selection
     @State private var response: (selection: Selection, outcome: Outcome)?
     @State private var board: ChessBoardModel
 
-    private let position: MaiaComparisonPosition
-    private let compare: @MainActor (MaiaComparisonPosition, [Int], Int) async throws -> MaiaComparisonResult
-    private static let availableRatings = Array(stride(from: 600, through: 2600, by: 100))
+    private let position: RatingComparisonPosition
+    private let compare: @MainActor (RatingComparisonPosition, DemoEngineKind, [Int], Int) async throws -> RatingComparisonResult
+    private var availableRatings: [Int] {
+        let range = selection.engine == .otter ? 1000...2000 : 600...2600
+        return Array(stride(from: range.lowerBound, through: range.upperBound, by: 100))
+    }
+
+    private func ratingLabel(_ rating: Int, full: Bool = false) -> String {
+        guard selection.engine == .otter else { return String(rating) }
+        let band = OtterRating(elo: rating)
+        return full || band == .below1100 || band == .atLeast2000 ? band.label : String(rating)
+    }
+
+    // Preserve comparable inputs on a switch, but never show duplicate or
+    // unavailable bands when a Maia rating lies outside Otter's range.
+    private var engineSelection: Binding<DemoEngineKind> {
+        Binding(get: { selection.engine }, set: { engine in
+            if engine == .otter {
+                let bands = selection.ratings.map { min(2000, max(1000, $0)) }
+                selection.ratings = Set(bands).count == bands.count ? bands : [1200, 1600, 2000]
+                selection.opponentRating = min(2000, max(1000, selection.opponentRating))
+            }
+            selection.engine = engine
+        })
+    }
     private static let moveColumnWidth: CGFloat = 72
 
     init(
-        position: MaiaComparisonPosition,
+        position: RatingComparisonPosition,
+        initialEngine: DemoEngineKind,
         perspective: PieceColor,
         boardTheme: ChessBoardTheme,
         pieceSet: ChessPieceSet,
-        compare: @escaping @MainActor (MaiaComparisonPosition, [Int], Int) async throws -> MaiaComparisonResult
+        compare: @escaping @MainActor (RatingComparisonPosition, DemoEngineKind, [Int], Int) async throws -> RatingComparisonResult
     ) {
+        _selection = State(initialValue: Selection(engine: initialEngine == .otter ? .otter : .maia))
         self.position = position
         self.compare = compare
         _board = State(initialValue: ChessBoardModel(
@@ -68,12 +94,12 @@ struct MaiaComparisonView: View {
                 .padding(16)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Compare Maia Ratings")
+            .navigationTitle("Compare Ratings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .accessibilityIdentifier("MaiaComparison.done")
+                        .accessibilityIdentifier("RatingComparison.done")
                 }
             }
         }
@@ -115,7 +141,7 @@ struct MaiaComparisonView: View {
                 .font(.headline)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("MaiaComparison.position")
+        .accessibilityIdentifier("RatingComparison.position")
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -129,10 +155,21 @@ struct MaiaComparisonView: View {
 
     private var ratingControls: some View {
         card {
+            Picker("Prediction model", selection: engineSelection) {
+                Text("Maia").tag(DemoEngineKind.maia)
+                Text("Otter").tag(DemoEngineKind.otter)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("RatingComparison.engine")
+
             Text(position.sideToMove == .white ? "White ratings" : "Black ratings")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
+            if selection.engine == .otter {
+                Text("Each rating represents a 100-point band. Otter uses a simulated 10-minute game with half the time left.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: 8) { moverRatings }
             } else {
@@ -160,7 +197,7 @@ struct MaiaComparisonView: View {
             ratingMenu(
                 value: selection.ratings[index],
                 label: "Comparison rating \(index + 1)",
-                identifier: "MaiaComparison.rating.\(index)",
+                identifier: "RatingComparison.rating.\(index)",
                 unavailableRatings: selection.ratings.filter { $0 != selection.ratings[index] }
             ) { rating in
                 selection.ratings[index] = rating
@@ -180,7 +217,7 @@ struct MaiaComparisonView: View {
         ratingMenu(
             value: selection.opponentRating,
             label: "Opponent rating",
-            identifier: "MaiaComparison.opponentRating"
+            identifier: "RatingComparison.opponentRating"
         ) { rating in
             selection.opponentRating = rating
         }
@@ -194,21 +231,21 @@ struct MaiaComparisonView: View {
         select: @escaping (Int) -> Void
     ) -> some View {
         Menu {
-            ForEach(Self.availableRatings, id: \.self) { rating in
+            ForEach(availableRatings, id: \.self) { rating in
                 Button {
                     select(rating)
                 } label: {
                     if rating == value {
-                        Label(String(rating), systemImage: "checkmark")
+                        Label(ratingLabel(rating, full: true), systemImage: "checkmark")
                     } else {
-                        Text(String(rating))
+                        Text(ratingLabel(rating, full: true))
                     }
                 }
                 .disabled(unavailableRatings.contains(rating))
             }
         } label: {
             HStack(spacing: 6) {
-                Text(String(value))
+                Text(ratingLabel(value))
                     .fontWeight(.semibold)
                     .monospacedDigit()
                 Image(systemName: "chevron.up.chevron.down")
@@ -220,7 +257,7 @@ struct MaiaComparisonView: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(label)
-        .accessibilityValue(String(value))
+        .accessibilityValue(ratingLabel(value, full: true))
         .accessibilityIdentifier(identifier)
     }
 
@@ -229,8 +266,8 @@ struct MaiaComparisonView: View {
             Text("Move likelihood")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("MaiaComparison.results")
-            Text("How often Maia expects players at each rating to choose these moves.")
+                .accessibilityIdentifier("RatingComparison.results")
+            Text("How often \(selection.engine.displayName) expects players at each rating to choose these moves.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if let response, response.selection == selection {
@@ -244,7 +281,7 @@ struct MaiaComparisonView: View {
                         resultTable(result)
                     }
                 case .failed:
-                    Text("Maia couldn’t compare this position.")
+                    Text("\(selection.engine.displayName) couldn’t compare this position.")
                         .font(.subheadline)
                     Button("Try Again") { selection.retryCount += 1 }
                         .buttonStyle(.bordered)
@@ -256,14 +293,14 @@ struct MaiaComparisonView: View {
         }
     }
 
-    private func resultTable(_ result: MaiaComparisonResult) -> some View {
+    private func resultTable(_ result: RatingComparisonResult) -> some View {
         VStack(spacing: 8) {
             if !dynamicTypeSize.isAccessibilitySize {
                 HStack(spacing: 8) {
                     Text("Move")
                         .frame(width: Self.moveColumnWidth, alignment: .leading)
                     ForEach(selection.ratings, id: \.self) { rating in
-                        Text(String(rating))
+                        Text(ratingLabel(rating))
                             .monospacedDigit()
                             .frame(maxWidth: .infinity)
                     }
@@ -276,7 +313,7 @@ struct MaiaComparisonView: View {
             ForEach(result.rows) { row in
                 Divider()
                 moveRow(title: row.san, wasPlayed: row.wasPlayed, probabilities: row.probabilities)
-                    .accessibilityIdentifier("MaiaComparison.move.\(row.san)")
+                    .accessibilityIdentifier("RatingComparison.move.\(row.san)")
             }
 
             if let other = result.otherMoveProbabilities {
@@ -294,7 +331,7 @@ struct MaiaComparisonView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     moveTitle(title, wasPlayed: wasPlayed)
                     ForEach(ratingsAndProbabilities, id: \.0) { rating, probability in
-                        LabeledContent(String(rating), value: formattedProbability(probability))
+                        LabeledContent(ratingLabel(rating, full: true), value: formattedProbability(probability))
                             .font(.subheadline)
                     }
                 }
@@ -312,7 +349,7 @@ struct MaiaComparisonView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(wasPlayed ? "\(title), played" : title)
         .accessibilityValue(ratingsAndProbabilities.map { rating, probability in
-            "\(rating), \(formattedProbability(probability))"
+            "\(ratingLabel(rating, full: true)), \(formattedProbability(probability))"
         }.joined(separator: "; "))
     }
 
@@ -366,7 +403,7 @@ struct MaiaComparisonView: View {
 
     private func loadComparison(for request: Selection) async {
         do {
-            let result = try await compare(position, request.ratings, request.opponentRating)
+            let result = try await compare(position, request.engine, request.ratings, request.opponentRating)
             try Task.checkCancellation()
             response = (request, .result(result))
         } catch is CancellationError {

@@ -55,6 +55,8 @@ struct ContentView: View {
     @State private var playerSide: PlayerSide
     /// Top-level mode for manually started games.
     @State private var gameMode: DemoGameMode
+    @State private var engine = GameViewModel.initialEngineKind
+    @State private var otterSettings = OtterSettings()
 
     /// Creates the setup view and applies scenario defaults when requested.
     init(
@@ -77,6 +79,25 @@ struct ContentView: View {
 
                     if requestedScenario != nil || gameMode == .humanVsEngine {
                         sidePicker
+                    }
+
+                    if requestedScenario == nil, gameMode == .humanVsEngine {
+                        HStack {
+                            Text("Opponent").accessibilityHidden(true)
+                            Picker("Opponent", selection: $engine) {
+                                ForEach(DemoEngineKind.allCases) { kind in
+                                    Text(kind.displayName).tag(kind)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                            .accessibilityIdentifier("Setup.opponent")
+                        }
+                        if engine == .otter {
+                            OtterSettingsView(settings: $otterSettings)
+                                .frame(maxWidth: 420)
+                                .accessibilityIdentifier("Setup.otterSettings")
+                        }
                     }
 
                     if let requestedScenario {
@@ -134,6 +155,8 @@ struct ContentView: View {
                             pieceSet: .sashiteMerida,
                             boardTheme: .classicGreen,
                             gameMode: requestedScenario == nil ? gameMode : .humanVsEngine,
+                            startingEngine: requestedScenario == nil && gameMode == .humanVsEngine ? engine : nil,
+                            startingOtterSettings: otterSettings,
                             engineDemoConfiguration: engineDemoConfiguration,
                             scenario: requestedScenario
                         )

@@ -6,7 +6,7 @@ SIMULATOR_DESTINATION="${SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION:-platform=iOS Si
 TEST_DERIVED_DATA="${SWIFT_CHESS_DEMO_TEST_DERIVED_DATA:-.build/xcode-swiftchessdemo}"
 RELEASE_DERIVED_DATA="${SWIFT_CHESS_DEMO_RELEASE_DERIVED_DATA:-.build/xcode-swiftchessdemo-release}"
 SOURCE_PACKAGES_DIR="${SWIFT_CHESS_DEMO_SOURCE_PACKAGES_DIR:-$TEST_DERIVED_DATA/SourcePackages}"
-EXPECTED_MARKETING_VERSION="1.13.0"
+EXPECTED_MARKETING_VERSION="1.14.0"
 STOCKFISH_EVALUATE_HEADER="../StockfishEmbedded/ThirdParty/Stockfish/src/evaluate.h"
 
 cd "$ROOT_DIR"
@@ -81,6 +81,7 @@ if [[ ! -f "$maia_model_path" ]]; then
   printf '%s\n' 'Maia model missing. Run Scripts/download-maia-model.sh.' >&2; exit 1
 fi
 
+Scripts/prepare-otter.sh
 printf 'Running app-hosted unit tests without simulator UI tests...\n'
 xcodebuild \
   -project SwiftChessDemo.xcodeproj \
@@ -157,6 +158,15 @@ if [[ ! -f "$arasan_nnue" ]] ||
   [[ "$(shasum -a 256 "$arasan_nnue" | awk '{print $1}')" != \
     "8c0299586f84a3366cbc7e1dd302fcc4faa9f3b238cee3aa5651f6e25400c635" ]]; then
   printf '%s\n' 'Release app is missing the exact Arasan version-11 network.' >&2
+  exit 1
+fi
+otter_bundle="$app_bundle/DemoOtter_OtterEmbedded.bundle"
+otter_source="Packages/DemoOtter/Upstream"
+if ! cmp -s "$otter_source/Resources/Models/model_fp16.onnx" "$otter_bundle/model_fp16.onnx" ||
+  ! cmp -s "$otter_source/Sources/OtterEmbedded/Resources/Policy.txt" "$otter_bundle/Policy.txt" ||
+  ! cmp -s "$otter_source/Notices/Otter-LICENSE.txt" "$otter_bundle/Otter-LICENSE.txt" ||
+  [[ "$(find "$app_bundle" -name model_fp16.onnx | wc -l | tr -d ' ')" != 1 ]]; then
+  printf '%s\n' 'Expected one verified Otter model with its vocabulary and license.' >&2
   exit 1
 fi
 printf 'SwiftChessDemo headless checks succeeded.\n'

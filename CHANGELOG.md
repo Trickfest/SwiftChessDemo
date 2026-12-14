@@ -7,6 +7,19 @@ for a release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.14.0 - 2026-12-13
+
+- Add OtterEmbedded 1.0.0 as a fourth engine for human play, either side of
+  engine matches, self-play and randomized matches. Choose an opponent before
+  starting so it can play White's opening move.
+- Configure Otter rating bands, temperature, history and simulated time pressure.
+  Show ranked move likelihoods and keep optional Stockfish evaluation separate.
+- Replace Compare Maia Ratings with **Compare Ratings** for both Maia and
+  Otter at a live or recorded position. Highlight the recorded move.
+- Release the previous engine's stream ownership on paused engine switches.
+- Share one ONNX Runtime with Maia. Run `Scripts/prepare-otter.sh` before
+  opening Xcode. Use the StockfishEmbedded 1.17.1 sibling tag.
+
 ## 1.13.0 - 2026-12-09
 
 - Use StockfishEmbedded 1.17.0 with upstream Stockfish `feb944e2` and the new

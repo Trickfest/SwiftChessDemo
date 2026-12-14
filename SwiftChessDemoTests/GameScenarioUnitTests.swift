@@ -11,6 +11,7 @@
 import ChessCore
 import ChessUI
 import ChessUCI
+import OtterEmbedded
 @testable import SwiftChessDemo
 import XCTest
 
@@ -38,36 +39,54 @@ final class EmbeddedEngineProviderIntegrationTests: XCTestCase {
         try await assertCommonPositions(engineKind: .maia)
     }
 
-    func testMaiaAndSearchEnginesPlayBothColorAssignments() async throws {
-        for opponent in [DemoEngineKind.stockfish, .arasan] {
-            for maiaIsWhite in [true, false] {
-                let model = GameViewModel(playerColor: .white, pieceSet: .artDecoMonochrome,
-                    boardTheme: .classicGreen, gameMode: .engineVsEngine,
-                    engineDemoConfiguration: EngineDemoConfiguration(
-                        white: .init(engineKind: maiaIsWhite ? .maia : opponent, moveTime: .quarterSecond),
-                        black: .init(engineKind: maiaIsWhite ? opponent : .maia, moveTime: .quarterSecond),
-                        pacing: .fast), minimumEngineThinkingSeconds: 0)
-                model.startIfNeeded()
-                for ply in 1...4 {
-                    XCTAssertTrue(model.canStepEngineDemo)
-                    model.stepEngineDemo()
-                    for _ in 0..<1500 {
-                        if model.liveMoveCount == ply && model.canStepEngineDemo { break }
-                        try await Task.sleep(for: .milliseconds(10))
-                    }
-                    XCTAssertEqual(model.liveMoveCount, ply, "\(opponent), Maia white=\(maiaIsWhite)")
-                    if model.liveMoveCount != ply { break }
-                    XCTAssertEqual(model.evaluationEngineKind, .stockfish)
-                    XCTAssertTrue(model.displaysEvaluationBar)
-                }
-                model.cleanup()
-                await EmbeddedEngineLifecycleCoordinator.shared.waitForPendingTeardown()
+    func testOtterReturnsLegalMovesAndRecoversAfterTerminalPositions() async throws {
+        try await assertCommonPositions(engineKind: .otter)
+    }
+
+    func testOtterPlaysBothSidesAgainstEveryEngine() async throws {
+        for opponent in DemoEngineKind.allCases {
+            try await assertMatch(white: .otter, black: opponent)
+            if opponent != .otter {
+                try await assertMatch(white: opponent, black: .otter)
             }
         }
     }
 
+    func testMaiaAndSearchEnginesPlayBothColorAssignments() async throws {
+        for opponent in [DemoEngineKind.stockfish, .arasan] {
+            try await assertMatch(white: .maia, black: opponent)
+            try await assertMatch(white: opponent, black: .maia)
+        }
+    }
+
+    private func assertMatch(white: DemoEngineKind, black: DemoEngineKind) async throws {
+        let model = GameViewModel(playerColor: .white, pieceSet: .artDecoMonochrome,
+            boardTheme: .classicGreen, gameMode: .engineVsEngine,
+            engineDemoConfiguration: EngineDemoConfiguration(
+                white: .init(engineKind: white, moveTime: .quarterSecond),
+                black: .init(engineKind: black, moveTime: .quarterSecond),
+                pacing: .fast), minimumEngineThinkingSeconds: 0)
+        model.startIfNeeded()
+        for ply in 1...4 {
+            XCTAssertTrue(model.canStepEngineDemo)
+            model.stepEngineDemo()
+            for _ in 0..<1500 {
+                if model.liveMoveCount == ply && model.canStepEngineDemo { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertEqual(model.liveMoveCount, ply, "\(white) vs \(black): \(model.engineActivity)")
+            if model.liveMoveCount != ply { break }
+            XCTAssertEqual(model.engineDemoLastMoveConfiguration?.engineKind, ply.isMultiple(of: 2) ? black : white)
+            if !model.isGameOngoing { break }
+            XCTAssertEqual(model.evaluationEngineKind, .stockfish)
+            XCTAssertTrue(model.displaysEvaluationBar)
+        }
+        model.cleanup()
+        await EmbeddedEngineLifecycleCoordinator.shared.waitForPendingTeardown()
+    }
+
     private func assertCommonPositions(engineKind: DemoEngineKind) async throws {
-        // Independently authored fixtures shared by both real providers. Check
+        // Independently authored fixtures shared by the real providers. Check
         // rules and request identity, not engine strength or a preferred move.
         let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         let positions = [
@@ -86,7 +105,7 @@ final class EmbeddedEngineProviderIntegrationTests: XCTestCase {
             case .output(.bestMove, _), .failure, .timeout, .timeoutWithoutBestMove:
                 completion?.fulfill()
                 completion = nil
-            case .output:
+            case .output, .predictions:
                 break
             }
         }
@@ -95,6 +114,7 @@ final class EmbeddedEngineProviderIntegrationTests: XCTestCase {
         case .stockfish: provider = StockfishMoveProvider(eventHandler: handler)
         case .arasan: provider = ArasanMoveProvider(eventHandler: handler)
         case .maia: provider = MaiaMoveProvider(eventHandler: handler)
+        case .otter: provider = OtterMoveProvider(eventHandler: handler)
         }
         defer { provider.stop() }
 
@@ -129,7 +149,7 @@ final class EmbeddedEngineProviderIntegrationTests: XCTestCase {
             XCTAssertFalse(events.contains { event in
                 switch event {
                 case .failure, .timeout, .timeoutWithoutBestMove: return true
-                case .output: return false
+                case .output, .predictions: return false
                 }
             })
             XCTAssertFalse(provider.isBusy)
@@ -164,7 +184,7 @@ final class StockfishMoveProviderIntegrationTests: XCTestCase {
                 didComplete = true
                 expectedBestMove.fulfill()
 
-            case .output:
+            case .output, .predictions:
                 return
             }
         }
@@ -211,7 +231,7 @@ final class StockfishMoveProviderIntegrationTests: XCTestCase {
             case .timeout, .timeoutWithoutBestMove:
                 XCTFail("Stockfish timed out before returning a best move")
 
-            case .output:
+            case .output, .predictions:
                 return
             }
         }
@@ -226,7 +246,7 @@ final class StockfishMoveProviderIntegrationTests: XCTestCase {
             case .timeout, .timeoutWithoutBestMove:
                 XCTFail("Arasan timed out before returning a best move")
 
-            case .output:
+            case .output, .predictions:
                 return
             }
         }
@@ -344,7 +364,7 @@ final class ArasanMoveProviderIntegrationTests: XCTestCase {
                     expectedScore.fulfill()
                 }
 
-            case .output:
+            case .output, .predictions:
                 return
             }
         }
@@ -1581,7 +1601,7 @@ final class GameViewModelEngineDemoTests: XCTestCase {
             )
 
             provider.emitBestMove(move)
-            harness.completeMaiaEvaluation()
+            harness.completeIndependentEvaluation()
         }
 
         XCTAssertEqual(viewModel.moveRecords.count, 10)
@@ -2214,7 +2234,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testReplacingAnalysisDuringReadinessRestartsPreparation() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let transport = RecordingEmbeddedEngineTransport()
             let session = makeSession(
                 engineKind: engineKind,
@@ -2278,7 +2298,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testHandshakeTimeoutFailsRequestAndDiscardsTransport() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let transport = RecordingEmbeddedEngineTransport()
             var events: [EngineProviderEvent] = []
             let session = EmbeddedEngineProviderSession(
@@ -2309,7 +2329,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testStopRejectsLateOutputFromDiscardedTransport() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let transport = RecordingEmbeddedEngineTransport()
             let session = makeSession(
                 engineKind: engineKind,
@@ -2332,7 +2352,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testReplacementStartWaitsForPriorCrossEngineTeardown() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let coordinator = EmbeddedEngineLifecycleCoordinator()
             let priorTransport = BlockingEmbeddedEngineTransport()
             let replacementTransport = RecordingEmbeddedEngineTransport()
@@ -2390,6 +2410,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
         guard await waitUntil({ !session.isBusy }) else { return }
 
         session.suspend()
+        session.suspend() // A subsequent engine switch must not suspend twice.
         guard await waitUntil({ transport.suspendCount == 1 }) else { return }
 
         session.startOrQueueSearch(makeRequest(engineKind: .stockfish, fen: "second"))
@@ -2397,6 +2418,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
             return
         }
         XCTAssertEqual(transport.commands.last, "uci")
+        XCTAssertEqual(transport.suspendCount, 1)
         XCTAssertEqual(constructionCount, 1)
 
         transport.emit("uciok")
@@ -2410,7 +2432,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testSearchTimeoutRequestsStopAndAcceptsLateBestMove() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let transport = RecordingEmbeddedEngineTransport()
             var events: [EngineProviderEvent] = []
             let session = EmbeddedEngineProviderSession(
@@ -2446,7 +2468,7 @@ final class EmbeddedEngineProviderSessionTests: XCTestCase {
     }
 
     func testSearchTimeoutWithoutBestMoveEscalatesAndDiscardsTransport() async {
-        for engineKind in DemoEngineKind.allCases where engineKind != .maia {
+        for engineKind in DemoEngineKind.allCases where !engineKind.predictsHumanMoves {
             let transport = RecordingEmbeddedEngineTransport()
             var events: [EngineProviderEvent] = []
             let session = EmbeddedEngineProviderSession(
@@ -2564,14 +2586,14 @@ final class MaiaViewModelTests: XCTestCase {
         model.startIfNeeded()
         model.setSelectedEngineKind(.maia)
         model.setSuggestionArrowCount(3)
-        harness.completeMaiaEvaluation()
+        harness.completeIndependentEvaluation()
         let original = harness.maia.requireLastRequest()
         XCTAssertTrue(original.maiaSettings.useHistory, "Normal games use recorded history by default")
         let stops = harness.maia.stopCount
         let evaluations = harness.stockfish.requests.count
         let policy = UCIParser().parse("info string Maia policy e2e4 probability 0.4")
         harness.maia.eventHandler?(.output(policy, request: original))
-        XCTAssertFalse(model.maiaLikelihoods.isEmpty)
+        XCTAssertFalse(model.moveLikelihoods.isEmpty)
 
         var previous = original
         for change in 0..<3 {
@@ -2585,15 +2607,15 @@ final class MaiaViewModelTests: XCTestCase {
             let current = harness.maia.requireLastRequest()
             XCTAssertEqual(current.maiaSettings, settings)
             XCTAssertNotEqual(current.id, previous.id)
-            XCTAssertTrue(model.maiaLikelihoods.isEmpty)
+            XCTAssertTrue(model.moveLikelihoods.isEmpty)
             harness.maia.eventHandler?(.output(policy, request: previous))
             harness.maia.emitBestMove("e2e4", request: previous)
-            XCTAssertTrue(model.maiaLikelihoods.isEmpty)
+            XCTAssertTrue(model.moveLikelihoods.isEmpty)
             XCTAssertEqual(model.liveMoveCount, 0)
             previous = current
         }
         harness.maia.eventHandler?(.output(policy, request: previous))
-        XCTAssertEqual(model.maiaLikelihoods["e2e4"], 0.4)
+        XCTAssertEqual(model.moveLikelihoods["e2e4"], 0.4)
         XCTAssertEqual(harness.maia.stopCount, stops)
         XCTAssertEqual(harness.stockfish.requests.count, evaluations)
     }
@@ -2617,7 +2639,7 @@ final class MaiaViewModelTests: XCTestCase {
         XCTAssertEqual(harness.stockfish.suspendCount, suspensions)
         XCTAssertEqual(harness.stockfish.requireLastRequest(), pending)
         XCTAssertEqual(harness.maia.stopCount, stops)
-        harness.completeMaiaEvaluation()
+        harness.completeIndependentEvaluation()
         XCTAssertEqual(harness.maia.requireLastRequest().maiaSettings, settings)
     }
 
@@ -2640,7 +2662,7 @@ final class MaiaViewModelTests: XCTestCase {
         let completedFEN = model.livePositionFEN
         XCTAssertTrue(model.canRestartEngineDemo)
         XCTAssertFalse(model.canStepEngineDemo)
-        XCTAssertTrue(model.canEditMaiaSettings)
+        XCTAssertTrue(model.canEditPredictionSettings)
 
         var settings = MaiaSettings()
         settings.selfRating = 1200
@@ -2664,7 +2686,7 @@ final class MaiaViewModelTests: XCTestCase {
         XCTAssertEqual(request.maiaSettings, settings)
         XCTAssertEqual(model.liveMoveCount, 0)
         XCTAssertEqual(model.engineDemoRunState, .playing)
-        XCTAssertFalse(model.canEditMaiaSettings)
+        XCTAssertFalse(model.canEditPredictionSettings)
         var changedDuringPlay = settings
         changedDuringPlay.selfRating = 1500
         model.setMaiaSettings(changedDuringPlay, for: .white)
@@ -2773,7 +2795,7 @@ final class MaiaViewModelTests: XCTestCase {
         XCTAssertEqual(evaluationRequest.fen, model.livePositionFEN)
         XCTAssertEqual(evaluationRequest.positionPly, 1)
         XCTAssertEqual(evaluationRequest.sideToMove, .black)
-        harness.completeMaiaEvaluation(score: 120)
+        harness.completeIndependentEvaluation(score: 120)
         XCTAssertEqual(model.liveMoveCount, 1, "An evaluation bestmove must never be played")
         XCTAssertEqual(model.evaluation, .centipawns(-120))
         XCTAssertEqual(model.evaluationEngineKind, .stockfish)
@@ -2786,7 +2808,7 @@ final class MaiaViewModelTests: XCTestCase {
         XCTAssertEqual(model.evaluation, .centipawns(-120), "Mixed games keep one evaluation source")
         harness.arasan.emitBestMove("e7e5")
         XCTAssertTrue(model.displaysEvaluationBar)
-        harness.completeMaiaEvaluation(score: 40)
+        harness.completeIndependentEvaluation(score: 40)
         XCTAssertEqual(model.liveMoveCount, 2)
         XCTAssertEqual(model.evaluation, .centipawns(40))
         model.selectPosition(atPly: 1)
@@ -2809,7 +2831,7 @@ final class MaiaViewModelTests: XCTestCase {
         XCTAssertEqual(harness.maia.requireLastRequest().purpose, .opponentMove)
         harness.maia.emitBestMove("e7e5")
         harness.stockfish.emitInfo(score: .centipawns(700), request: old)
-        harness.completeMaiaEvaluation(score: 15)
+        harness.completeIndependentEvaluation(score: 15)
         XCTAssertEqual(model.liveMoveCount, 2)
         XCTAssertEqual(model.evaluation, .centipawns(15))
         model.cleanup()
@@ -2825,7 +2847,7 @@ final class MaiaViewModelTests: XCTestCase {
         let request = harness.maia.requireLastRequest()
         let line = UCIParser().parse("info string Maia policy e7e5 probability 0.4")
         harness.maia.eventHandler?(.output(line, request: request))
-        XCTAssertTrue(model.maiaLikelihoods.isEmpty)
+        XCTAssertTrue(model.moveLikelihoods.isEmpty)
         XCTAssertTrue(model.displaysEvaluationBar)
         model.cleanup()
     }
@@ -2902,15 +2924,15 @@ final class MaiaViewModelTests: XCTestCase {
         let harness = EngineAnalysisHarness()
         let model = harness.makeViewModel()
         model.startIfNeeded(); model.setSelectedEngineKind(.maia); model.setSuggestionArrowCount(3)
-        harness.completeMaiaEvaluation()
+        harness.completeIndependentEvaluation()
         let request = harness.maia.requireLastRequest()
         let line = UCIParser().parse("info string Maia policy e2e4 probability 0.4")
         harness.maia.eventHandler?(.output(line, request: request))
-        XCTAssertEqual(model.maiaLikelihoods["e2e4"], 0.4)
+        XCTAssertEqual(model.moveLikelihoods["e2e4"], 0.4)
         model.handleUserMove(move: try Move(string: "e2e4"), isLegal: true)
-        XCTAssertTrue(model.maiaLikelihoods.isEmpty)
+        XCTAssertTrue(model.moveLikelihoods.isEmpty)
         harness.maia.eventHandler?(.output(line, request: request))
-        XCTAssertTrue(model.maiaLikelihoods.isEmpty)
+        XCTAssertTrue(model.moveLikelihoods.isEmpty)
         model.cleanup()
     }
 
@@ -2923,7 +2945,7 @@ final class MaiaViewModelTests: XCTestCase {
         settings.selfRating = 1200; settings.opponentRating = 2000; settings.useHistory = true
         model.setMaiaSettings(settings)
         model.setSuggestionArrowCount(3)
-        harness.completeMaiaEvaluation()
+        harness.completeIndependentEvaluation()
         let request = harness.maia.requireLastRequest()
         XCTAssertEqual(request.maiaSettings, settings)
         XCTAssertNotNil(request.initialFEN)
@@ -2938,10 +2960,110 @@ final class MaiaViewModelTests: XCTestCase {
 }
 
 @MainActor
+final class OtterViewModelTests: XCTestCase {
+    func testSelectingOtterWhilePausedReleasesPreviousEngineBeforeTheNextStep() {
+        let harness = EngineAnalysisHarness()
+        let model = harness.makeViewModel(gameMode: .engineVsEngine)
+        defer { model.cleanup() }
+        model.startIfNeeded()
+        model.setEvaluationBarVisible(false)
+        model.stepEngineDemo()
+        harness.stockfish.emitBestMove("e2e4")
+        let suspensions = harness.stockfish.suspendCount
+
+        // The paused picker updates the next side before a search starts.
+        // The previous search can still own the native streams at this point.
+        model.setEngineDemoEngineKind(.otter, for: .black)
+        model.stepEngineDemo()
+        XCTAssertEqual(harness.stockfish.suspendCount, suspensions + 1)
+        XCTAssertEqual(harness.otter.requireLastRequest().sideToMove, .black)
+        harness.otter.emitBestMove("e7e5")
+        model.setEngineDemoEngineKind(.arasan, for: .white)
+        model.stepEngineDemo()
+        XCTAssertEqual(harness.arasan.requireLastRequest().sideToMove, .white)
+    }
+
+    func testEditsInvalidatePredictionsButKeepTheStockfishScore() throws {
+        let harness = EngineAnalysisHarness()
+        let model = harness.makeViewModel()
+        defer { model.cleanup() }
+        model.startIfNeeded()
+        model.setSelectedEngineKind(.otter)
+        model.setSuggestionArrowCount(2)
+        let evaluation = harness.stockfish.requireLastRequest()
+        var settings = OtterSettings(temperature: 0.8, useHistory: false)
+        model.setOtterSettings(settings)
+        XCTAssertEqual(harness.stockfish.requireLastRequest(), evaluation)
+        harness.completeIndependentEvaluation(score: 87)
+        let first = harness.otter.requireLastRequest()
+        XCTAssertEqual(first.otterSettings, settings)
+        let predictions = [PredictedMove(move: try Move(string: "e2e4"), probability: 0.3)]
+        harness.otter.eventHandler?(.predictions(predictions, request: first))
+        XCTAssertEqual(model.moveLikelihoods, ["e2e4": 0.3])
+        let stops = harness.otter.stopCount
+        settings.timeControl = .blitz
+        model.setOtterSettings(settings)
+        let current = harness.otter.requireLastRequest()
+        XCTAssertNotEqual(current.id, first.id)
+        XCTAssertEqual(current.otterSettings, settings)
+        XCTAssertEqual(harness.otter.stopCount, stops)
+        harness.otter.eventHandler?(.predictions(predictions, request: first))
+        XCTAssertTrue(model.moveLikelihoods.isEmpty)
+        XCTAssertTrue(model.boardModel.arrows.isEmpty)
+        harness.otter.emitInfo(score: .centipawns(-1000))
+        XCTAssertEqual(model.evaluationEngineKind, .stockfish)
+        XCTAssertEqual(model.evaluation, .centipawns(87))
+        harness.otter.eventHandler?(.predictions(predictions, request: current))
+        XCTAssertEqual(model.boardModel.arrows.count, 1)
+        model.setSelectedEngineKind(.maia)
+        harness.otter.eventHandler?(.predictions(predictions, request: current))
+        XCTAssertTrue(model.moveLikelihoods.isEmpty)
+        model.setSelectedEngineKind(.otter)
+        XCTAssertEqual(model.otterSettings, settings)
+    }
+
+    func testPerSideSettingsAreIndependentAndPreserveTheLiveTimeline() throws {
+        let harness = EngineAnalysisHarness()
+        let model = harness.makeViewModel(gameMode: .engineVsEngine)
+        defer { model.cleanup() }
+        model.startIfNeeded()
+        model.setEvaluationBarVisible(false)
+        let white = OtterSettings(activeRating: .r1200, opponentRating: .r1700, temperature: 0)
+        let black = OtterSettings(activeRating: .r1800, temperature: 1.2, useHistory: false)
+        model.setOtterSettings(white, for: .white)
+        XCTAssertEqual(model.otterSettings(for: .white), OtterSettings())
+        model.setEngineDemoEngineKind(.otter, for: .white)
+        model.setEngineDemoEngineKind(.otter, for: .black)
+        model.setOtterSettings(white, for: .white)
+        model.setOtterSettings(black, for: .black)
+        model.setEngineDemoEngineKind(.maia, for: .white)
+        model.setEngineDemoEngineKind(.otter, for: .white)
+        XCTAssertTrue(harness.otter.requests.isEmpty)
+        model.stepEngineDemo()
+        XCTAssertEqual(harness.otter.requireLastRequest().otterSettings, white)
+        model.setOtterSettings(white, for: .black)
+        XCTAssertEqual(model.otterSettings(for: .black), black)
+        harness.otter.emitBestMove("e2e4")
+        model.selectPosition(atPly: 0)
+        model.stepEngineDemo()
+        let reply = harness.otter.requireLastRequest()
+        XCTAssertEqual(reply.otterSettings, black)
+        XCTAssertEqual(reply.initialFEN, Position.standardStartingFEN)
+        XCTAssertEqual(reply.moves, ["e2e4"])
+        XCTAssertEqual(reply.fen, model.livePositionFEN)
+        harness.otter.emitBestMove("e7e5")
+        XCTAssertEqual(model.liveMoveCount, 2)
+        XCTAssertEqual(model.selectedMovePly, 0)
+        XCTAssertTrue(model.canEditOtterSettings(for: .black))
+    }
+}
+
+@MainActor
 private final class EngineAnalysisHarness {
     let stockfish = RecordingEngineProvider(engineKind: .stockfish)
     let arasan = RecordingEngineProvider(engineKind: .arasan)
     let maia = RecordingEngineProvider(engineKind: .maia)
+    let otter = RecordingEngineProvider(engineKind: .otter)
 
     func makeViewModel(
         playerColor: PieceColor = .white,
@@ -2966,13 +3088,14 @@ private final class EngineAnalysisHarness {
                 return arasan
             },
             maiaProviderFactory: { [maia] handler in maia.eventHandler = handler; return maia },
+            otterProviderFactory: { [otter] handler in otter.eventHandler = handler; return otter },
             initialTimeline: initialTimeline
         )
     }
 
-    /// Finish only the display-only Stockfish phase used by Maia integration.
+    /// Finish only the display-only Stockfish phase used by the human models.
     /// Its bestmove intentionally remains unused by the game loop.
-    func completeMaiaEvaluation(score: Int = 30) {
+    func completeIndependentEvaluation(score: Int = 30) {
         guard stockfish.activePurpose == .evaluation else { return }
         stockfish.emitInfo(score: .centipawns(score))
         stockfish.emitBestMove("a2a3")
@@ -2986,6 +3109,8 @@ private final class EngineAnalysisHarness {
             return arasan
         case .maia:
             return maia
+        case .otter:
+            return otter
         }
     }
 }

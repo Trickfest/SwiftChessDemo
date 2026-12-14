@@ -24,11 +24,12 @@ struct GameView: View {
     @StateObject private var viewModel: GameViewModel
     /// Last measured board area width, used to keep the board and evaluation bar in sync.
     @State private var boardContainerWidth: CGFloat = 320
-    @State private var maiaComparison: MaiaComparisonPresentation?
+    @State private var ratingComparison: RatingComparisonPresentation?
 
-    private struct MaiaComparisonPresentation: Identifiable {
+    private struct RatingComparisonPresentation: Identifiable {
         let id = UUID()
-        let position: MaiaComparisonPosition
+        let position: RatingComparisonPosition
+        let engine: DemoEngineKind
     }
 
     private static let regularMaxBoardAreaWidth: CGFloat = 720
@@ -47,6 +48,8 @@ struct GameView: View {
         pieceSet: ChessPieceSet,
         boardTheme: ChessBoardTheme,
         gameMode: DemoGameMode = .humanVsEngine,
+        startingEngine: DemoEngineKind? = nil,
+        startingOtterSettings: OtterSettings = .init(),
         engineDemoConfiguration: EngineDemoConfiguration = .defaultConfiguration(),
         scenario: GameScenario? = nil
     ) {
@@ -56,6 +59,8 @@ struct GameView: View {
                 pieceSet: pieceSet,
                 boardTheme: boardTheme,
                 gameMode: gameMode,
+                startingEngine: startingEngine,
+                startingOtterSettings: startingOtterSettings,
                 engineDemoConfiguration: engineDemoConfiguration,
                 scenario: scenario
             )
@@ -97,13 +102,14 @@ struct GameView: View {
             guard let announcement else { return }
             AccessibilityNotification.Announcement(announcement.message).post()
         }
-        .sheet(item: $maiaComparison) { comparison in
-            MaiaComparisonView(
+        .sheet(item: $ratingComparison) { comparison in
+            RatingComparisonView(
                 position: comparison.position,
+                initialEngine: comparison.engine,
                 perspective: viewModel.playerColor,
                 boardTheme: viewModel.boardTheme,
                 pieceSet: viewModel.pieceSet,
-                compare: viewModel.compareMaiaRatings
+                compare: viewModel.compareRatings
             )
         }
         .alert(item: $viewModel.activeAlert) { alert in
@@ -171,7 +177,7 @@ struct GameView: View {
 
             moveNavigation
 
-            compareMaiaRatingsButton
+            compareRatingsButton
 
             if viewModel.showsUITestMoveControls {
                 uiTestMoveControls
@@ -179,10 +185,13 @@ struct GameView: View {
         }
     }
 
-    private var compareMaiaRatingsButton: some View {
+    private var compareRatingsButton: some View {
         Button {
-            if let position = viewModel.maiaComparisonPosition {
-                maiaComparison = MaiaComparisonPresentation(position: position)
+            if let position = viewModel.ratingComparisonPosition {
+                let engine = viewModel.isEngineDemoMode
+                    ? engineDemoSideConfiguration(for: position.sideToMove).engineKind
+                    : viewModel.selectedEngineKind
+                ratingComparison = RatingComparisonPresentation(position: position, engine: engine)
             }
         } label: {
             HStack(spacing: 12) {
@@ -193,10 +202,10 @@ struct GameView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Compare Maia Ratings")
+                    Text("Compare Ratings")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text("Compare likely moves for this position")
+                    Text("Explore likely moves with Maia or Otter")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -214,9 +223,9 @@ struct GameView: View {
             .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Compare Maia Ratings")
+        .accessibilityLabel("Compare Ratings")
         .accessibilityHint("Opens a comparison of likely moves from the displayed board")
-        .accessibilityIdentifier("Game.compareMaiaRatings")
+        .accessibilityIdentifier("Game.compareRatings")
     }
 
     /// Browsing displays the selected position's recorded score, if available.
@@ -646,7 +655,7 @@ struct GameView: View {
             .accessibilityIdentifier("Game.engineDemo\(title)EnginePicker")
             .accessibilityValue(engineDemoSideConfiguration(for: color).engineKind.displayName)
 
-            MaiaSettingsView(viewModel: viewModel, side: color)
+            predictionSettings(for: engineDemoSideConfiguration(for: color).engineKind, side: color)
 
             Menu {
                 ForEach(EngineMoveTime.allCases) { moveTime in
@@ -666,7 +675,7 @@ struct GameView: View {
             .buttonStyle(.bordered)
             .accessibilityIdentifier("Game.engineDemo\(title)MoveTimePicker")
             .accessibilityValue(engineDemoSideConfiguration(for: color).moveTime.displayName)
-            .disabled(engineDemoSideConfiguration(for: color).engineKind == .maia)
+            .disabled(engineDemoSideConfiguration(for: color).engineKind.predictsHumanMoves)
         }
     }
 
@@ -977,13 +986,29 @@ struct GameView: View {
             .accessibilityIdentifier("Game.enginePicker")
             .accessibilityValue(viewModel.selectedEngineKind.displayName)
 
-            MaiaSettingsView(viewModel: viewModel)
-            if viewModel.selectedEngineKind == .maia, !viewModel.maiaLikelihoods.isEmpty {
-                Text(viewModel.maiaLikelihoods.sorted { $0.value > $1.value }.map {
+            predictionSettings(for: viewModel.selectedEngineKind)
+            if viewModel.selectedEngineKind.predictsHumanMoves, !viewModel.isBrowsingHistory,
+               !viewModel.moveLikelihoods.isEmpty {
+                Text(viewModel.moveLikelihoods.sorted { $0.value > $1.value }.map {
                     "\($0.key): \(Int(($0.value * 100).rounded()))%"
                 }.joined(separator: " · "))
-                .font(.caption).accessibilityIdentifier("Game.maiaLikelihoods")
+                .font(.caption)
+                .accessibilityIdentifier("Game.\(viewModel.selectedEngineKind.rawValue)Likelihoods")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func predictionSettings(for engine: DemoEngineKind, side: PieceColor? = nil) -> some View {
+        if engine == .otter {
+            OtterSettingsView(settings: Binding(
+                get: { viewModel.otterSettings(for: side) },
+                set: { viewModel.setOtterSettings($0, for: side) }
+            ), side: side)
+            .disabled(!viewModel.canEditOtterSettings(for: side))
+            .accessibilityIdentifier("Game.\(side == nil ? "otter" : side == .white ? "whiteOtter" : "blackOtter")Settings")
+        } else {
+            MaiaSettingsView(viewModel: viewModel, side: side)
         }
     }
 
@@ -1006,7 +1031,7 @@ struct GameView: View {
         .buttonStyle(.bordered)
         .accessibilityIdentifier("Game.engineMoveTimePicker")
         .accessibilityValue(viewModel.engineMoveTime.displayName)
-        .disabled(viewModel.selectedEngineKind == .maia)
+        .disabled(viewModel.selectedEngineKind.predictsHumanMoves)
     }
 
     private var coordinateLabelsControl: some View {

@@ -6,10 +6,11 @@ its SHA-256 against the value in MaiaEmbedded's manifest.
 
 ## Setup and source organization
 
-Run the following command from the Demo repository to prepare the model.
+From the Demo repository, prepare both models before opening Xcode.
 
 ```sh
 Scripts/download-maia-model.sh
+Scripts/prepare-otter.sh
 ```
 
 Open `SwiftChessDemo.xcodeproj` and allow Xcode to resolve the packages. To
@@ -23,11 +24,8 @@ If the artifact fails to download or fails verification, follow the package's
 recovery steps.
 [MaiaEmbedded troubleshooting guide](https://github.com/Trickfest/MaiaEmbedded/blob/v2.2.0/Docs/Troubleshooting.md)
 
-When upgrading to SwiftChessDemo 1.12.0, open the updated project and resolve
-packages again. Xcode fetches MaiaEmbedded 2.2.0, which provides the rating
-comparison API and the shared session for MaiaUCI. An existing verified model
-can be reused. Projects upgrading from SwiftChessDemo 1.10.0 also move from a
-script-provisioned Maia checkout to the public SwiftPM dependency.
+An existing verified Maia model can be reused. The [Otter integration](OTTER.md)
+uses the same runtime framework, not a second copy of the binary.
 
 The project copies its pinned, ignored `Resources/Models/maia3-79m.onnx` into
 the app bundle. `MaiaMoveProvider`
@@ -41,7 +39,7 @@ process-stream ownership.
 
 ## Behavior
 
-Select Maia for human play, either engine-demo color, or randomized stress mode.
+Select Maia at setup or during human play, either engine-demo color, or randomized stress mode.
 The expandable settings control exposes self/opponent Lichess ratings, temperature,
 TopP and optional recorded history. Ratings are relative to the current side to
 move and its opponent. Human games have one settings group immediately below the
@@ -49,8 +47,8 @@ engine selector. Engine demos have independent White and Black settings below
 their respective engine selectors; each side's opponent rating is its own model
 input, not an automatic change to the other side's settings. The same loaded Maia
 provider accepts each side's options before its move; a second model is unnecessary.
-Settings stay visible but disabled/gray when their engine is not Maia. Move Time
-also stays visible but is disabled for Maia, preserving the layout when switching.
+Switching to Otter replaces the panel with Otter settings; Stockfish and
+Arasan leave Maia controls disabled. Move Time is disabled for both human models.
 Recorded history is enabled by default. Ratings and the history toggle apply
 immediately; Temperature and Top P apply when the slider is released. Changes
 cancel stale Maia analysis and refresh suggestions using the existing loaded
@@ -86,8 +84,7 @@ from the move-producing policy stream.
 
 ## Compare Maia ratings
 
-Open **Compare Maia Ratings** below the board in Human vs Engine or Engine vs
-Engine with any selected engine. The panel captures the displayed position
+Open **Compare Ratings** below the board in either mode and select **Maia**. The panel captures the displayed position
 when opened, including a position selected through the replay controls. Its
 preview identifies the position and side to move while play or replay can
 advance behind the panel.
@@ -111,7 +108,7 @@ SWIFT_CHESS_DEMO_SIMULATOR_DESTINATION='platform=iOS Simulator,name=AVAILABLE_IP
 ```
 
 The headless command resolves packages, runs app-hosted tests, and builds the
-unsigned iOS Release app. It verifies the Stockfish, Arasan, and Maia model
+unsigned iOS Release app. It verifies the Stockfish, Arasan, Maia and Otter model
 assets in the app bundle. Run
 `Scripts/validate.sh` without `--headless` to include the complete simulator UI
 suite. Provision the verified Maia model before running either command.
@@ -126,7 +123,7 @@ The comparison UI test opens a historical position, checks its recorded move
 and the model's probabilities, changes a rating, and confirms the replay cursor
 is preserved.
 
-For a comparison smoke check, start a game, open **Compare Maia Ratings**, and
+For a comparison smoke check, start a game, open **Compare Ratings**, select **Maia** and
 change one of the three ratings. After at least one reply has been played,
 revisit the position before it and reopen the comparison. The reply appears
 first with the **Played** badge.
@@ -142,10 +139,10 @@ runtime archive.
 
 ## Source-release packaging
 
-SwiftChessDemo 1.13.0 pins public MaiaEmbedded 2.2.0 and ArasanEmbedded 1.8.0
+SwiftChessDemo 1.14.0 pins public MaiaEmbedded 2.2.0 and ArasanEmbedded 1.8.0
 in `Package.resolved`. MaiaEmbedded selects the checksum-pinned ONNX Runtime
 1.24.2 archive. Use the matching SwiftChessTools 1.5.0 and StockfishEmbedded
-1.17.0 sibling source tags. The model download script verifies the model
+1.17.1 sibling source tags. The model download script verifies the model
 checksum before Xcode copies the file into the bundle.
 
 Releases contain source only. Do not attach prebuilt apps, frameworks, engines,

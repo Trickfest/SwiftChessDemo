@@ -164,10 +164,11 @@ final class GameViewModel: ObservableObject {
     @Published private(set) var engineMoveTime: EngineMoveTime
     /// Embedded engine used for future live replies and suggestion analysis.
     @Published private(set) var selectedEngineKind: DemoEngineKind
-    /// Human-game Maia settings; engine-demo settings live in each side's configuration.
+    /// Human-game prediction settings; engine-demo settings live in each side's configuration.
     @Published private(set) var maiaSettings = MaiaSettings()
+    @Published private(set) var otterSettings = OtterSettings()
     /// Original human-move probabilities, never searched evaluation scores.
-    @Published private(set) var maiaLikelihoods: [String: Double] = [:]
+    @Published private(set) var moveLikelihoods: [String: Double] = [:]
     /// Authoritative live status, never the historical board's status.
     @Published private(set) var gameStatus: GameStatus
     /// Authoritative live side to move.
@@ -236,10 +237,15 @@ final class GameViewModel: ObservableObject {
     private let scenarioReplayDelaySeconds: TimeInterval
     /// Factory for the Stockfish-backed move and analysis provider.
     private let stockfishProviderFactory: EngineProviderFactory
-    /// Factory for Maia's human-move probability and selection provider.
+    /// Human-move providers load their models on first use, not during setup.
     private let maiaProviderFactory: EngineProviderFactory
-    /// Maia likelihoods are tied to the authoritative live position.
-    private var maiaLikelihoodsFEN: String?
+    private let otterProviderFactory: EngineProviderFactory
+    private lazy var otterProvider: any DemoEngineProvider =
+        otterProviderFactory { [weak self] event in
+            self?.receiveEngineProviderEvent(event)
+        }
+    /// Human-model likelihoods are tied to the authoritative live position.
+    private var moveLikelihoodsFEN: String?
     private lazy var maiaProvider: any DemoEngineProvider =
         maiaProviderFactory { [weak self] event in
             self?.receiveEngineProviderEvent(event)
@@ -266,11 +272,11 @@ final class GameViewModel: ObservableObject {
     private var activeOpponentSearchRequest: EngineSearchRequest?
     /// Identity of the live analysis request; retained while browsing history.
     private var activeAnalysisSearchRequest: EngineSearchRequest?
-    /// Stockfish supplies display-only scores for games involving Maia. The
+    /// Stockfish supplies display-only scores for human-model games. The
     /// completion action resumes analysis or playback, never applies its move.
-    private enum MaiaEvaluationContinuation { case analysis, demoMove }
-    private var maiaEvaluationRequest: EngineSearchRequest?
-    private var maiaEvaluationContinuation: MaiaEvaluationContinuation?
+    private enum IndependentEvaluationContinuation { case analysis, demoMove }
+    private var independentEvaluationRequest: EngineSearchRequest?
+    private var independentEvaluationContinuation: IndependentEvaluationContinuation?
     /// Seeded generator used by deterministic engine-vs-engine stress mode.
     private var engineDemoRandomGenerator: SeededRandomGenerator
 
@@ -279,6 +285,8 @@ final class GameViewModel: ObservableObject {
         pieceSet: ChessPieceSet,
         boardTheme: ChessBoardTheme,
         gameMode: DemoGameMode = .humanVsEngine,
+        startingEngine: DemoEngineKind? = nil,
+        startingOtterSettings: OtterSettings = .init(),
         engineDemoConfiguration: EngineDemoConfiguration = .defaultConfiguration(),
         scenario: GameScenario? = nil,
         minimumEngineThinkingSeconds: TimeInterval? = nil,
@@ -286,6 +294,7 @@ final class GameViewModel: ObservableObject {
         stockfishProviderFactory: @escaping EngineProviderFactory = { StockfishMoveProvider(eventHandler: $0) },
         arasanProviderFactory: @escaping EngineProviderFactory = { ArasanMoveProvider(eventHandler: $0) },
         maiaProviderFactory: @escaping EngineProviderFactory = { MaiaMoveProvider(eventHandler: $0) },
+        otterProviderFactory: @escaping EngineProviderFactory = { OtterMoveProvider(eventHandler: $0) },
         initialTimeline: GameTimeline? = nil
     ) {
         // Capture user configuration so the view model can enforce turn order.
@@ -305,7 +314,8 @@ final class GameViewModel: ObservableObject {
         // Store the engine move time so future searches use the current setting.
         self.engineMoveTime = Self.initialEngineMoveTime
         // Default to Stockfish because it was the original demo engine.
-        self.selectedEngineKind = Self.initialEngineKind
+        self.selectedEngineKind = startingEngine ?? Self.initialEngineKind
+        if startingOtterSettings.isValid { self.otterSettings = startingOtterSettings }
         // UI tests can lower the minimum visible thinking time while normal demo launches keep it.
         self.minimumEngineThinkingSeconds = Self.normalizedDelay(
             minimumEngineThinkingSeconds ?? Self.initialMinimumEngineThinkingSeconds
@@ -316,6 +326,7 @@ final class GameViewModel: ObservableObject {
         self.stockfishProviderFactory = stockfishProviderFactory
         self.arasanProviderFactory = arasanProviderFactory
         self.maiaProviderFactory = maiaProviderFactory
+        self.otterProviderFactory = otterProviderFactory
         // Keep the selected ChessUI artwork available for menus and board updates.
         self.pieceSet = pieceSet
         // Keep the selected ChessUI board theme available for menus and board updates.
@@ -422,7 +433,7 @@ final class GameViewModel: ObservableObject {
     }
 
     /// UI tests and manual launches can select a non-default engine explicitly.
-    private static var initialEngineKind: DemoEngineKind {
+    static var initialEngineKind: DemoEngineKind {
         let environment = ProcessInfo.processInfo.environment
         guard let value = environment["SWIFT_CHESS_DEMO_ENGINE"]?.lowercased(),
               let engineKind = DemoEngineKind(rawValue: value)
@@ -509,6 +520,8 @@ final class GameViewModel: ObservableObject {
             return arasanProvider
         case .maia:
             return maiaProvider
+        case .otter:
+            return otterProvider
         }
     }
 
@@ -559,10 +572,10 @@ final class GameViewModel: ObservableObject {
 
     /// Captures the board under the replay cursor and the recorded prefix that
     /// produced it. The following move is available for comparing a past choice.
-    var maiaComparisonPosition: MaiaComparisonPosition? {
+    var ratingComparisonPosition: RatingComparisonPosition? {
         guard let ply = selectedMovePly, (0...timeline.moveCount).contains(ply) else { return nil }
         let nextMove = ply < timeline.moveCount ? timeline.moveRecords[ply] : nil
-        return MaiaComparisonPosition(
+        return RatingComparisonPosition(
             fen: positionFEN,
             initialFEN: fenSerializer.fen(from: timeline.initialPosition),
             moves: timeline.moves.prefix(ply).map(\.description),
@@ -574,11 +587,14 @@ final class GameViewModel: ObservableObject {
         )
     }
 
-    func compareMaiaRatings(
-        at position: MaiaComparisonPosition, ratings: [Int], opponentRating: Int
-    ) async throws -> MaiaComparisonResult {
-        guard let provider = maiaProvider as? MaiaMoveProvider else {
-            throw MaiaComparisonError.unavailable
+    func compareRatings(
+        at position: RatingComparisonPosition, engine: DemoEngineKind, ratings: [Int], opponentRating: Int
+    ) async throws -> RatingComparisonResult {
+        if engine == .otter, let provider = otterProvider as? OtterMoveProvider {
+            return try await position.compare(using: provider, ratings: ratings, opponentRating: opponentRating)
+        }
+        guard engine == .maia, let provider = maiaProvider as? MaiaMoveProvider else {
+            throw RatingComparisonError.unavailable
         }
         return try await position.compare(using: provider, ratings: ratings, opponentRating: opponentRating)
     }
@@ -630,7 +646,7 @@ final class GameViewModel: ObservableObject {
         activeOpponentSearchRequest != nil
             || pendingEngineMoveWorkItem != nil
             || engineDemoPacingWorkItem != nil
-            || maiaEvaluationRequest != nil
+            || independentEvaluationRequest != nil
     }
 
     /// Test-only controls are opt-in through the UI test launch environment.
@@ -690,8 +706,8 @@ final class GameViewModel: ObservableObject {
         guard showsEvaluationBar != self.showsEvaluationBar else { return }
 
         self.showsEvaluationBar = showsEvaluationBar
-        if !showsEvaluationBar, maiaEvaluationRequest != nil {
-            finishMaiaEvaluation(resumeWork: true)
+        if !showsEvaluationBar, independentEvaluationRequest != nil {
+            finishIndependentEvaluation(resumeWork: true)
         }
         if showsEvaluationBar {
             refreshCurrentAnalysis(force: false)
@@ -705,11 +721,11 @@ final class GameViewModel: ObservableObject {
         guard engineKind != selectedEngineKind else { return }
         guard canSwitchEngine else { return }
 
-        finishMaiaEvaluation(resumeWork: false)
+        finishIndependentEvaluation(resumeWork: false)
         selectedEngineProvider.stop()
         activeAnalysisSearchRequest = nil
         selectedEngineKind = engineKind
-        maiaLikelihoods.removeAll()
+        moveLikelihoods.removeAll()
         suggestedMovesByRank.removeAll()
         suggestedMovesPositionFEN = nil
         boardModel.clearArrows()
@@ -722,7 +738,7 @@ final class GameViewModel: ObservableObject {
         }
     }
 
-    var canEditMaiaSettings: Bool {
+    var canEditPredictionSettings: Bool {
         isEngineDemoMode ? (canStepEngineDemo || canRestartEngineDemo) : canSwitchEngine
     }
 
@@ -734,12 +750,16 @@ final class GameViewModel: ObservableObject {
     }
 
     func canEditMaiaSettings(for side: PieceColor?) -> Bool {
-        guard canEditMaiaSettings else { return false }
+        canEditSettings(for: .maia, side: side)
+    }
+
+    private func canEditSettings(for engine: DemoEngineKind, side: PieceColor?) -> Bool {
+        guard canEditPredictionSettings else { return false }
         if isEngineDemoMode {
             guard let side else { return false }
-            return engineDemoConfiguration.sideConfiguration(for: side).engineKind == .maia
+            return engineDemoConfiguration.sideConfiguration(for: side).engineKind == engine
         }
-        return side == nil && selectedEngineKind == .maia
+        return side == nil && selectedEngineKind == engine
     }
 
     func setMaiaSettings(_ settings: MaiaSettings, for side: PieceColor? = nil) {
@@ -756,14 +776,37 @@ final class GameViewModel: ObservableObject {
             }
             return
         }
-        if selectedEngineKind == .maia {
-            // Drain stale analysis through UCI stop, retaining the loaded model.
-            // Independent Stockfish evaluation can finish with its existing request.
-            cancelAnalysisSearch(clearSuggestions: true, queueReplacement: nil)
-        }
+        cancelAnalysisSearch(clearSuggestions: true, queueReplacement: nil)
         maiaSettings = settings
-        maiaLikelihoods.removeAll()
-        if selectedEngineKind == .maia { refreshCurrentAnalysis(force: true) }
+        refreshCurrentAnalysis(force: true)
+    }
+
+    func otterSettings(for side: PieceColor?) -> OtterSettings {
+        if isEngineDemoMode, let side {
+            return engineDemoConfiguration.sideConfiguration(for: side).otterSettings
+        }
+        return otterSettings
+    }
+
+    func canEditOtterSettings(for side: PieceColor?) -> Bool {
+        canEditSettings(for: .otter, side: side)
+    }
+
+    func setOtterSettings(_ settings: OtterSettings, for side: PieceColor? = nil) {
+        guard canEditOtterSettings(for: side), settings.isValid, settings != otterSettings(for: side) else { return }
+        if isEngineDemoMode, let side {
+            updateEngineDemoConfiguration { configuration in
+                switch side {
+                case .white: configuration.white.otterSettings = settings
+                case .black: configuration.black.otterSettings = settings
+                }
+            }
+            return
+        }
+        // Invalidate only prediction work. An independent score can still finish.
+        cancelAnalysisSearch(clearSuggestions: true, queueReplacement: nil)
+        otterSettings = settings
+        refreshCurrentAnalysis(force: true)
     }
 
     /// Updates the engine move time used for future searches.
@@ -796,7 +839,7 @@ final class GameViewModel: ObservableObject {
         guard clampedCount != suggestionArrowCount else { return }
 
         suggestionArrowCount = clampedCount
-        if selectedEngineKind == .maia {
+        if selectedEngineKind.predictsHumanMoves {
             cancelAnalysisSearch(clearSuggestions: true, queueReplacement: nil)
             refreshCurrentAnalysis(force: true)
             return
@@ -862,7 +905,7 @@ final class GameViewModel: ObservableObject {
             return
         }
 
-        if activeOpponentSearchRequest != nil || pendingEngineMoveWorkItem != nil || maiaEvaluationRequest != nil {
+        if activeOpponentSearchRequest != nil || pendingEngineMoveWorkItem != nil || independentEvaluationRequest != nil {
             engineDemoRunState = .pausingAfterCurrentMove
         } else {
             engineDemoRunState = .paused
@@ -1037,7 +1080,7 @@ final class GameViewModel: ObservableObject {
         // Ignore illegal gestures, and ignore moves when it's not the user's turn.
         guard isLegal else { return }
         guard liveGame.position.state.turn == playerColor else { return }
-        finishMaiaEvaluation(resumeWork: false)
+        finishIndependentEvaluation(resumeWork: false)
         // A real user move invalidates analysis arrows for the previous position.
         cancelAnalysisSearch(clearSuggestions: true, queueReplacement: nil)
         // Apply the move in ChessCore and refresh the board UI.
@@ -1091,6 +1134,7 @@ final class GameViewModel: ObservableObject {
     func cleanup() {
         stopEngineIfNeeded()
         (maiaProvider as? MaiaMoveProvider)?.closeGame()
+        (otterProvider as? OtterMoveProvider)?.closeGame()
     }
 
     /// Starts automatic scenario playback from the current position.
@@ -1219,15 +1263,8 @@ final class GameViewModel: ObservableObject {
         guard isEngineDemoMode, isGameOngoing else { return }
 
         let moveConfiguration = nextEngineDemoMoveConfiguration()
+        selectEngineDemoProvider(moveConfiguration.engineKind, moveTime: moveConfiguration.moveTime)
         engineDemoLastMoveConfiguration = moveConfiguration
-        if selectedEngineKind != moveConfiguration.engineKind {
-            // The native wrappers cannot own process-wide C++ streams at the
-            // same time. Stockfish's suspend path releases those streams while
-            // retaining its parsed NNUE network; other providers stop here.
-            selectedEngineProvider.suspend()
-        }
-        selectedEngineKind = moveConfiguration.engineKind
-        engineMoveTime = moveConfiguration.moveTime
         boardModel.clearArrows()
 
         let request = engineSearchRequest(
@@ -1296,8 +1333,20 @@ final class GameViewModel: ObservableObject {
 
     /// Handles typed output from the selected engine provider.
     private func receiveEngineProviderEvent(_ event: EngineProviderEvent) {
-        if receiveMaiaEvaluationEvent(event) { return }
+        if receiveIndependentEvaluationEvent(event) { return }
         switch event {
+        case .predictions(let predictions, let request):
+            guard request.engineKind == .otter, request.purpose == .suggestions,
+                  shouldAcceptEngineEvent(for: request) else { return }
+            moveLikelihoodsFEN = request.fen
+            moveLikelihoods.removeAll()
+            suggestedMovesByRank.removeAll()
+            for (index, candidate) in predictions.prefix(Self.maximumSuggestionArrowCount).enumerated() {
+                suggestedMovesByRank[index + 1] = candidate.move
+                moveLikelihoods[candidate.move.description] = candidate.probability
+            }
+            suggestedMovesPositionFEN = request.fen
+            refreshSuggestionArrows()
         case .output(let output, let request):
             guard shouldAcceptEngineEvent(for: request) else { return }
 
@@ -1307,8 +1356,8 @@ final class GameViewModel: ObservableObject {
                     let fields = text.split(separator: " ")
                     if fields.count == 5, fields[0] == "Maia", fields[1] == "policy", fields[3] == "probability",
                        let probability = Double(fields[4]), probability.isFinite, (0...1).contains(probability) {
-                        maiaLikelihoodsFEN = request.fen
-                        maiaLikelihoods[String(fields[2])] = probability
+                        moveLikelihoodsFEN = request.fen
+                        moveLikelihoods[String(fields[2])] = probability
                     }
                 }
                 recordEvaluation(info, request: request)
@@ -1340,8 +1389,8 @@ final class GameViewModel: ObservableObject {
     /// Save the primary exact score at the searched ply. A score for an
     /// alternative MultiPV line or a search bound is not a position estimate.
     private func recordEvaluation(_ info: UCIInfoLine, request: EngineSearchRequest) {
-        guard request.engineKind != .maia,
-              !usesStockfishEvaluationForMaia || request.engineKind == .stockfish,
+        guard !request.engineKind.predictsHumanMoves,
+              !usesIndependentEvaluation || request.engineKind == .stockfish,
               request.positionPly == liveMoveCount, request.fen == livePositionFEN,
               (info.multipv ?? 1) == 1, info.scoreBound == .exact,
               let score = info.whiteRelativeScore(sideToMove: request.sideToMove)
@@ -1389,8 +1438,8 @@ final class GameViewModel: ObservableObject {
     ) {
         switch output {
         case .info(let info):
-            if request.engineKind != .maia,
-               (!usesStockfishEvaluationForMaia || request.engineKind == .stockfish),
+            if !request.engineKind.predictsHumanMoves,
+               (!usesIndependentEvaluation || request.engineKind == .stockfish),
                let score = info.whiteRelativeScore(sideToMove: request.sideToMove) {
                 evaluation = chessEvaluation(from: score)
                 evaluationEngineKind = request.engineKind
@@ -1420,8 +1469,8 @@ final class GameViewModel: ObservableObject {
     ) {
         switch output {
         case .info(let info):
-            if request.engineKind != .maia,
-               (!usesStockfishEvaluationForMaia || request.engineKind == .stockfish),
+            if !request.engineKind.predictsHumanMoves,
+               (!usesIndependentEvaluation || request.engineKind == .stockfish),
                let score = info.whiteRelativeScore(sideToMove: request.sideToMove) {
                 evaluation = chessEvaluation(from: score)
                 evaluationEngineKind = request.engineKind
@@ -1442,8 +1491,8 @@ final class GameViewModel: ObservableObject {
     ) {
         switch output {
         case .info(let info):
-            if request.engineKind != .maia,
-               (!usesStockfishEvaluationForMaia || request.engineKind == .stockfish),
+            if !request.engineKind.predictsHumanMoves,
+               (!usesIndependentEvaluation || request.engineKind == .stockfish),
                let score = info.whiteRelativeScore(sideToMove: request.sideToMove) {
                 evaluation = chessEvaluation(from: score)
                 evaluationEngineKind = request.engineKind
@@ -1495,8 +1544,8 @@ final class GameViewModel: ObservableObject {
 
         if isEngineDemoMode {
             setEngineActivity(statusNotice.map(EngineActivityState.notice) ?? .idle)
-            if usesStockfishEvaluationForMaia, showsEvaluationBar {
-                startMaiaEvaluation(then: .demoMove)
+            if usesIndependentEvaluation, showsEvaluationBar {
+                startIndependentEvaluation(then: .demoMove)
             } else {
                 handleEngineDemoMoveApplied()
             }
@@ -1675,7 +1724,7 @@ final class GameViewModel: ObservableObject {
 
     /// Cancels any running engine search without assuming it was active.
     private func stopEngineIfNeeded() {
-        finishMaiaEvaluation(resumeWork: false)
+        finishIndependentEvaluation(resumeWork: false)
         activeAnalysisSearchRequest = nil
         suggestedMovesByRank.removeAll()
         suggestedMovesPositionFEN = nil
@@ -1695,7 +1744,8 @@ final class GameViewModel: ObservableObject {
         stockfishProvider.stop()
         arasanProvider.stop()
         maiaProvider.stop()
-        maiaLikelihoods.removeAll()
+        otterProvider.stop()
+        moveLikelihoods.removeAll()
     }
 
     /// Restores the board and derived game state while preserving user-selected demo preferences.
@@ -1784,16 +1834,16 @@ final class GameViewModel: ObservableObject {
 
     var evaluationAccessibilityDescription: String {
         if isBrowsingHistory { return recordedEvaluationDescription }
-        if maiaEvaluationRequest != nil { return "Updating Stockfish evaluation" }
+        if independentEvaluationRequest != nil { return "Updating Stockfish evaluation" }
         return evaluationEngineKind.map { "\($0.displayName) evaluation" } ?? "Not evaluated"
     }
 
-    private var usesStockfishEvaluationForMaia: Bool {
+    private var usesIndependentEvaluation: Bool {
         guard moveProvider == nil else { return false }
-        if !isEngineDemoMode { return selectedEngineKind == .maia }
-        return engineDemoConfiguration.white.engineKind == .maia
-            || engineDemoConfiguration.black.engineKind == .maia
-            || engineDemoLastMoveConfiguration?.engineKind == .maia
+        if !isEngineDemoMode { return selectedEngineKind.predictsHumanMoves }
+        return engineDemoConfiguration.white.engineKind.predictsHumanMoves
+            || engineDemoConfiguration.black.engineKind.predictsHumanMoves
+            || engineDemoLastMoveConfiguration?.engineKind.predictsHumanMoves == true
             || (engineDemoConfiguration.stress.isEnabled && engineDemoConfiguration.stress.randomizesEngineEachMove)
     }
 
@@ -1802,34 +1852,36 @@ final class GameViewModel: ObservableObject {
         return score.engineKind == .stockfish && score.fen == livePositionFEN
     }
 
-    /// Evaluate the resulting position after a move, or before Maia's player-turn
+    /// Evaluate the resulting position after a move, or before human-model
     /// suggestions. Suspend other engines first so native stream ownership and
     /// large model lifetimes stay serialized through the shared coordinator.
-    private func startMaiaEvaluation(then continuation: MaiaEvaluationContinuation) {
-        if let active = maiaEvaluationRequest, active.fen == livePositionFEN {
-            maiaEvaluationContinuation = continuation
+    private func startIndependentEvaluation(then continuation: IndependentEvaluationContinuation) {
+        if let active = independentEvaluationRequest, active.fen == livePositionFEN {
+            independentEvaluationContinuation = continuation
             return
         }
-        finishMaiaEvaluation(resumeWork: false)
+        finishIndependentEvaluation(resumeWork: false)
         activeAnalysisSearchRequest = nil
         if selectedEngineKind != .stockfish { selectedEngineProvider.suspend() }
         let request = engineSearchRequest(purpose: .evaluation, engineKind: .stockfish, moveTime: .quarterSecond)
-        maiaEvaluationContinuation = continuation
-        maiaEvaluationRequest = request
+        independentEvaluationContinuation = continuation
+        independentEvaluationRequest = request
         stockfishProvider.startOrQueueSearch(request)
     }
 
     /// A bestmove here is only an end-of-evaluation marker. It never chooses or
     /// applies a game move. Exact request/FEN/ply guards reject old-position data.
-    private func receiveMaiaEvaluationEvent(_ event: EngineProviderEvent) -> Bool {
+    private func receiveIndependentEvaluationEvent(_ event: EngineProviderEvent) -> Bool {
         let request: EngineSearchRequest
         switch event {
+        case .predictions:
+            return false
         case .output(_, let value), .timeout(let value), .timeoutWithoutBestMove(let value), .failure(_, let value):
             request = value
         }
-        guard request == maiaEvaluationRequest else { return false }
+        guard request == independentEvaluationRequest else { return false }
         guard request.fen == livePositionFEN, request.positionPly == liveMoveCount, isGameOngoing else {
-            finishMaiaEvaluation(resumeWork: false)
+            finishIndependentEvaluation(resumeWork: false)
             return true
         }
         switch event {
@@ -1841,31 +1893,31 @@ final class GameViewModel: ObservableObject {
                 evaluationEngineKind = .stockfish
             }
         case .output(.bestMove, _):
-            finishMaiaEvaluation(resumeWork: true)
+            finishIndependentEvaluation(resumeWork: true)
         case .failure, .timeoutWithoutBestMove:
             setEngineActivity(.notice("Evaluation unavailable."))
-            finishMaiaEvaluation(resumeWork: true)
+            finishIndependentEvaluation(resumeWork: true)
         case .timeout:
             // The provider sends stop and owns its bounded bestmove grace period.
             break
-        case .output:
+        case .output, .predictions:
             break
         }
         return true
     }
 
-    private func finishMaiaEvaluation(resumeWork: Bool) {
-        guard maiaEvaluationRequest != nil else { return }
-        let continuation = maiaEvaluationContinuation
-        maiaEvaluationRequest = nil
-        maiaEvaluationContinuation = nil
+    private func finishIndependentEvaluation(resumeWork: Bool) {
+        guard independentEvaluationRequest != nil else { return }
+        let continuation = independentEvaluationContinuation
+        independentEvaluationRequest = nil
+        independentEvaluationContinuation = nil
         stockfishProvider.suspend()
         guard resumeWork, isGameOngoing else { return }
         switch continuation {
         case .demoMove:
             handleEngineDemoMoveApplied()
         case .analysis:
-            if selectedEngineKind == .maia, !isEngineDemoMode,
+            if selectedEngineKind.predictsHumanMoves, !isEngineDemoMode,
                liveGame.position.state.turn == playerColor, suggestionArrowCount > 0 {
                 refreshSuggestionAnalysis(force: true)
             }
@@ -1882,8 +1934,8 @@ final class GameViewModel: ObservableObject {
         }
         guard !isEngineDemoMode else {
             boardModel.clearArrows()
-            if usesStockfishEvaluationForMaia, showsEvaluationBar, !hasActiveEngineDemoWork {
-                startMaiaEvaluation(then: .demoMove)
+            if usesIndependentEvaluation, showsEvaluationBar, !hasActiveEngineDemoWork {
+                startIndependentEvaluation(then: .demoMove)
             }
             return
         }
@@ -1895,9 +1947,9 @@ final class GameViewModel: ObservableObject {
 
         guard selectedEngineProvider.activePurpose != .opponentMove else { return }
 
-        if selectedEngineKind == .maia {
+        if selectedEngineKind.predictsHumanMoves {
             if showsEvaluationBar, !hasCurrentStockfishEvaluation {
-                startMaiaEvaluation(then: .analysis)
+                startIndependentEvaluation(then: .analysis)
             } else if suggestionArrowCount > 0 {
                 refreshSuggestionAnalysis(force: force)
             } else {
@@ -1913,7 +1965,7 @@ final class GameViewModel: ObservableObject {
 
         boardModel.clearArrows()
 
-        guard showsEvaluationBar, moveProvider == nil, selectedEngineKind != .maia else {
+        guard showsEvaluationBar, moveProvider == nil, !selectedEngineKind.predictsHumanMoves else {
             if selectedEngineProvider.activePurpose == .evaluation {
                 cancelAnalysisSearch(clearSuggestions: false, queueReplacement: nil)
             }
@@ -1964,6 +2016,8 @@ final class GameViewModel: ObservableObject {
         suggestedMovesPositionFEN = nil
 
         if clearSuggestions {
+            moveLikelihoods.removeAll()
+            moveLikelihoodsFEN = nil
             boardModel.clearArrows()
         }
     }
@@ -1982,7 +2036,7 @@ final class GameViewModel: ObservableObject {
     /// Starts one engine search after clearing stale suggestion state.
     private func startEngineSearch(_ request: EngineSearchRequest) {
         activeAnalysisSearchRequest = request
-        if request.engineKind == .maia { maiaLikelihoods.removeAll() }
+        if request.engineKind.predictsHumanMoves { moveLikelihoods.removeAll() }
         if request.purpose == .suggestions {
             suggestedMovesByRank.removeAll()
             suggestedMovesPositionFEN = nil
@@ -2012,8 +2066,9 @@ final class GameViewModel: ObservableObject {
             maiaSettings: isEngineDemoMode
                 ? engineDemoConfiguration.sideConfiguration(for: liveGame.position.state.turn).maiaSettings
                 : maiaSettings,
-            initialFEN: resolvedEngineKind == .maia ? fenSerializer.fen(from: initialPosition) : nil,
-            moves: resolvedEngineKind == .maia ? timeline.moves.map { $0.description } : []
+            otterSettings: otterSettings(for: liveGame.position.state.turn),
+            initialFEN: resolvedEngineKind.predictsHumanMoves ? fenSerializer.fen(from: initialPosition) : nil,
+            moves: resolvedEngineKind.predictsHumanMoves ? timeline.moves.map { $0.description } : []
         )
     }
 
@@ -2065,13 +2120,22 @@ final class GameViewModel: ObservableObject {
         }
     }
 
+    /// A picker change while paused can switch providers before the next move.
+    /// Release native stream ownership in that path as well as during playback.
+    private func selectEngineDemoProvider(_ kind: DemoEngineKind, moveTime: EngineMoveTime) {
+        if selectedEngineKind != kind, engineDemoLastMoveConfiguration?.engineKind == selectedEngineKind {
+            selectedEngineProvider.suspend()
+        }
+        selectedEngineKind = kind
+        engineMoveTime = moveTime
+    }
+
     /// Keeps board accessibility and status metadata aligned with the next demo side while idle.
     private func syncSelectedEngineToCurrentEngineDemoSideIfIdle() {
         guard isEngineDemoMode, !hasActiveEngineDemoWork else { return }
 
         let configuration = engineDemoConfiguration.sideConfiguration(for: liveGame.position.state.turn)
-        selectedEngineKind = configuration.engineKind
-        engineMoveTime = configuration.moveTime
+        selectEngineDemoProvider(configuration.engineKind, moveTime: configuration.moveTime)
     }
 
     /// Creates deterministic suggestion arrows from a non-live-engine provider.
@@ -2152,7 +2216,7 @@ final class GameViewModel: ObservableObject {
         let rankText: String
         switch rank {
         case 1:
-            rankText = "Best suggestion"
+            rankText = selectedEngineKind.predictsHumanMoves ? "Most likely move" : "Best suggestion"
         case 2:
             rankText = "Second suggestion"
         default:
@@ -2174,7 +2238,7 @@ final class GameViewModel: ObservableObject {
 
     /// Refreshes published state derived from the backing ChessCore game.
     private func refreshGameSnapshot(animatedMove: Move? = nil) {
-        if maiaLikelihoodsFEN != livePositionFEN { maiaLikelihoods.removeAll(); maiaLikelihoodsFEN = nil }
+        if moveLikelihoodsFEN != livePositionFEN { moveLikelihoods.removeAll(); moveLikelihoodsFEN = nil }
         gameStatus = liveGame.status
         sideToMove = liveGame.position.state.turn
         if !isBrowsingHistory {

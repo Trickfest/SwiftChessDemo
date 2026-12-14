@@ -11,6 +11,9 @@
 - `MaiaEmbedded`: exact public Swift package dependency providing
   `MaiaEmbedded` and `MaiaUCI`. Its manifest declares the NuGet-derived ONNX
   Runtime XCFramework and verification checksum.
+- `Packages/DemoOtter`: app-local manifest for the pinned public
+  OtterEmbedded library and bundled FP16 model. Build the verified, unchanged
+  sources against MaiaEmbedded's existing ONNX Runtime, not a second binary.
 - `SwiftChessDemo.xcodeproj/`: Xcode project; assets live in `SwiftChessDemo/Assets.xcassets`.
 
 Public and local development both expect `SwiftChessDemo`, `SwiftChessTools`,
@@ -20,7 +23,7 @@ and `MaiaEmbedded` from their public GitHub releases. Maia model weights are
 provisioned separately with `Scripts/download-maia-model.sh` and bundled from
 ignored `Resources/Models`.
 
-The validated development host is an Apple-silicon Mac with Xcode 27.1. The app
+The validated development host is an Apple-silicon Mac with Xcode 27.2. The app
 uses Swift 6 language mode and targets iOS 26. Arasan's current source snapshot
 is arm64-only, so do not treat
 an x86_64 simulator build failure as an app regression.
@@ -37,16 +40,21 @@ copies it into the app bundle, and passes the resulting local URL to `SFEngine`.
 Update the project file reference whenever vendored Stockfish changes its
 required filename.
 
-Run the following command from the Demo checkout before building.
+Run both commands from the Demo checkout before opening Xcode or building.
 
 ```sh
 Scripts/download-maia-model.sh
+Scripts/prepare-otter.sh
 ```
+
+The Otter helper checks out the pinned public tag in ignored
+`Packages/DemoOtter/Upstream`, verifies the revision and model and refuses to
+overwrite a modified tree. Keep that checkout untracked. See [Docs/OTTER.md](Docs/OTTER.md).
 
 SwiftPM downloads the declared ONNX Runtime framework and verifies its
 checksum while resolving MaiaEmbedded.
 
-Both embedded wrappers temporarily own process-wide C++ standard streams, so
+Stockfish and Arasan temporarily own process-wide C++ standard streams, so
 their active lifetimes must remain serialized. Engine-vs-engine switching
 suspends and resumes the existing Stockfish provider after completed searches
 to preserve its loaded NNUE state; providers without a resumable wrapper use
@@ -123,15 +131,15 @@ source dependencies locally.
   `testDrivesBlack` mode so engine-side moves are deterministic and not coupled
   to live engine startup time or best-move changes.
 - Matching real-provider tests validate legal moves and terminal-position
-  recovery for both engines. Live UI checks cover human play against each
-  engine and both Stockfish/Arasan color assignments at 250 ms with Fast pacing.
+  recovery for all four engines. Live UI checks include a human facing Otter,
+  Otter versus Maia, and both Stockfish/Arasan color assignments at 250 ms with Fast pacing.
   Keep these separate from the deterministic scenario tests; do not assert
   identical engine moves, scores, or strength.
 - `SWIFT_CHESS_DEMO_UI_TEST_ENGINE_MOVE_TIME_MS=250` keeps UI-test searches fast.
   `SWIFT_CHESS_DEMO_UI_TEST_ENGINE_REPLY_DELAY=1.0` can reduce the visible
   thinking pause for tests that still exercise live engine replies. Normal app
   launches should not set these flags and should default to Stockfish unless
-  the player selects Arasan from the game screen.
+  the player selects another engine during setup or play.
 - Scenario launches use `SWIFT_CHESS_DEMO_SCENARIO=<scenario-id>` and optional
   `SWIFT_CHESS_DEMO_SCENARIO_REPLAY_DELAY=<seconds>`. Scenario-index validation
   uses `SWIFT_CHESS_DEMO_VALIDATE_SCENARIO_INDEX=1`.
@@ -145,12 +153,16 @@ source dependencies locally.
 - PRs should describe behavior changes and list manual verification steps; include screenshots/GIFs for UI changes.
 - Dependency changes must also update `THIRD_PARTY.md`.
 
-## Maia integration
+## Maia and Otter integration
 
 The app uses MaiaEmbedded and MaiaUCI for comparison and play through one
 game-scoped native session. Retain the public package references for Maia and
 Arasan and the sibling paths for Stockfish and SwiftChessTools. Keep copied
 dependencies, runtime binaries, and model weights out of commits. See Docs/MAIA.md.
+
+Otter uses the direct prediction API for play, suggestions and comparison.
+Retain independent settings per side. Treat clock values as prediction inputs,
+not time controls, and separate Stockfish scores from model probabilities.
 
 The user requested avoiding unattended UI tests and postponing physical-device
 access to the final stage. Use Scripts/validate.sh --headless for non-UI tests

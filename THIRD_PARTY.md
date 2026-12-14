@@ -3,8 +3,9 @@
 This repo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 checkouts next to `SwiftChessDemo`. Swift Package Manager resolves
 `ArasanEmbedded` and `MaiaEmbedded` from their public GitHub releases and
-verifies MaiaEmbedded's separately hosted runtime archive. The parent folder
-can be any local directory.
+verifies MaiaEmbedded's separately hosted runtime archive. The preparation
+script fetches an exact public OtterEmbedded revision into an ignored checkout.
+The parent folder can be any local directory.
 
 SwiftChessDemo's original source code is licensed under the MIT License in
 `LICENSE`. This keeps the demo useful as reference code for apps built with
@@ -26,7 +27,7 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
   - Upstream: https://github.com/Trickfest/StockfishEmbedded
   - Path: `../StockfishEmbedded`
   - Product: `SFEngine` (local Swift package)
-  - Coordinated source release: `1.17.0`, embedding Stockfish upstream
+  - Coordinated source release: `1.17.1`, embedding Stockfish upstream
     `feb944e2d7a5549e46a7fa741422e2729b4be706`. Requires
     `nn-6abd563d6cfa.nnue`.
   - Runtime asset: the verified sibling NNUE file is copied into the app bundle
@@ -52,7 +53,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.13.0, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.14.0, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).
@@ -65,6 +66,20 @@ app. Do not reintroduce vendored subtree copies here.
   [Runtime archive release](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
 - `Scripts/download-maia-model.sh` provisions the pinned export into ignored
   `Resources/Models` for the app bundle. See Resources/Models/README.md.
+
+## OtterEmbedded
+
+- Source: [OtterEmbedded 1.0.0](https://github.com/Trickfest/OtterEmbedded/tree/1.0.0),
+  revision `fe922c6404aff1ee8f505866527f2899e0273e56`. The original library
+  code uses the [MIT license](https://github.com/Trickfest/OtterEmbedded/blob/1.0.0/LICENSE).
+  `Scripts/prepare-otter.sh` verifies the checkout and bundled FP16 model.
+- The [Otter model](https://huggingface.co/peargentlabs/otter-chess) and
+  vocabulary ship in the app with `Notices/Otter-LICENSE.txt` from that
+  checkout. The Demo repository does not redistribute the downloaded weights.
+- The [local manifest](Packages/DemoOtter/Package.swift) reuses the existing
+  ONNX Runtime 1.24.2 build listed above. Preserve Microsoft's license,
+  third-party notices and [Eigen source information](https://github.com/Trickfest/OtterEmbedded/blob/1.0.0/Notices/Eigen-SOURCE.txt)
+  as described in the package's [distribution notes](https://github.com/Trickfest/OtterEmbedded/blob/1.0.0/THIRD_PARTY.md).
 
 Original Demo source remains MIT. Distribution of the combined app must account
 for the linked AGPL Maia package/model and Stockfish's GPL license, preserving

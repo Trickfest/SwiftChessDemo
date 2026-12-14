@@ -20,6 +20,10 @@ enum DemoEngineKind: String, CaseIterable, Hashable, Identifiable, Sendable {
     case stockfish
     case arasan
     case maia
+    case otter
+
+    /// Human models predict moves; only the search engines supply scores.
+    var predictsHumanMoves: Bool { self == .maia || self == .otter }
 
     var id: String { rawValue }
 
@@ -31,6 +35,8 @@ enum DemoEngineKind: String, CaseIterable, Hashable, Identifiable, Sendable {
             return "Arasan"
         case .maia:
             return "Maia"
+        case .otter:
+            return "Otter"
         }
     }
 }
@@ -111,6 +117,7 @@ struct EngineSearchRequest: Equatable, Sendable {
     let multiPVCount: Int
     let safetyTimeoutSeconds: Int
     let maiaSettings: MaiaSettings
+    let otterSettings: OtterSettings
     let initialFEN: String?
     let moves: [String]
 
@@ -125,11 +132,13 @@ struct EngineSearchRequest: Equatable, Sendable {
         id: UUID = UUID(),
         positionPly: Int = 0,
         maiaSettings: MaiaSettings = .init(),
+        otterSettings: OtterSettings = .init(),
         initialFEN: String? = nil,
         moves: [String] = []
     ) {
         self.id = id
         self.maiaSettings = maiaSettings
+        self.otterSettings = otterSettings
         self.initialFEN = initialFEN
         self.moves = moves
         self.positionPly = positionPly
@@ -156,13 +165,20 @@ struct EngineSearchRequest: Equatable, Sendable {
 
 /// Typed output from a live engine provider.
 enum EngineProviderEvent: Equatable, Sendable {
+    case predictions([PredictedMove], request: EngineSearchRequest)
     case output(UCIParsedLine, request: EngineSearchRequest)
     case timeout(EngineSearchRequest)
     case timeoutWithoutBestMove(EngineSearchRequest)
     case failure(message: String, request: EngineSearchRequest)
 }
 
-/// App-local abstraction for an embedded UCI engine used by the demo.
+/// A human model's original probability, before any sampling adjustments.
+struct PredictedMove: Equatable, Sendable {
+    let move: Move
+    let probability: Double
+}
+
+/// App-local abstraction shared by UCI engines and direct prediction providers.
 @MainActor
 protocol DemoEngineProvider: AnyObject {
     var engineKind: DemoEngineKind { get }

@@ -11,12 +11,13 @@ Licensing note: SwiftChessDemo's original source code is licensed under the MIT
 License so it can be reused as reference app code. The default app target links
 with Stockfish through `../StockfishEmbedded`; distributing that combined
 Stockfish-linked app requires GPLv3 compliance. The app can also use the
-permissively licensed `ArasanEmbedded` and AGPL-3.0-only `MaiaEmbedded` packages.
+permissively licensed `ArasanEmbedded` and `OtterEmbedded` packages and the
+AGPL-3.0-only `MaiaEmbedded` package.
 Combined app distribution must also account for Maia's package/model license.
 See `LICENSE`, `LICENSES/`, and `THIRD_PARTY.md` for details.
 
 Releases contain source only. Xcode builds the app and its source dependencies
-and resolves Maia's separately distributed runtime through SwiftPM.
+and resolves one ONNX Runtime for both human-move models through SwiftPM.
 
 ## Explore an annotated game
 
@@ -30,37 +31,36 @@ The [sample PGN](SwiftChessDemo/FirstReplies.pgn) and its
 [SwiftUI destination](SwiftChessDemo/AnnotatedGameSampleView.swift) show how
 to present an original study using only ChessCore and ChessUI.
 
-## Maia human-move engine
+## Play against Otter or Maia
 
-Maia is the third embedded engine. Download its model before opening Xcode.
+Choose **Human vs Engine**, your side, and an **Opponent** before **Start Game**.
+When playing Black, your selected engine makes the opening move. Stockfish is
+still the default. To watch a match, choose **Engine vs Engine** and assign
+either color to any of the four engines, including two copies of the same
+player type. Use **Step** for a single move or **Play** for continuous play.
 
-```sh
-Scripts/download-maia-model.sh
-```
+- **Otter** predicts human moves using two rating bands, recent game history,
+  temperature and simulated time pressure. Expand **Otter settings** on setup
+  or during play. Try temperature 0 for the most likely move or 0.8 for some
+  variety. The simulated clock never counts down.
+- **Maia** predicts human moves using two Lichess ratings, temperature, Top P
+  and optional game history.
+- **Stockfish** and **Arasan** search with the chosen move-time budget.
+  Move Time is disabled for the two prediction models. When playing with
+  either model, Stockfish supplies optional position scores separately. It
+  does not choose the model's moves or suggestion arrows.
 
-SwiftPM downloads and verifies the NuGet-derived ONNX Runtime XCFramework
-declared by MaiaEmbedded. The app bundles the ignored 316 MB model from
-`Resources/Models`.
-Maia settings expose side-to-move/opponent Lichess ratings, temperature, TopP
-and optional recorded history. Suggestions show human-move likelihoods. The
-evaluation bar stays in place while Stockfish supplies independent scores;
-Maia still chooses its moves and suggestions. No Maia compatibility score is
-recorded as engine evaluation. Move-time controls do not change Maia strength.
+See [Otter setup and controls](Docs/OTTER.md) and [Maia integration](Docs/MAIA.md).
+Both models run offline after building.
 
-Both human colors and Maia versus Stockfish/Arasan are supported.
-See [Maia integration](Docs/MAIA.md) for setup and validation.
+### Compare ratings
 
-### Compare Maia ratings
-
-Start a game and tap **Compare Maia Ratings** below the board. Pick three
-ratings for the side to move and see Maia's predicted move percentages side
-by side against the same opponent rating. The tool is available in either game
-mode with any selected engine.
-
-Use the move list or replay controls to revisit an earlier position before
-opening the panel. The board preview shows which position Maia is predicting,
-and the **Played** badge marks the game's recorded reply when available. See
-[how the comparison works](Docs/MAIA.md#compare-maia-ratings).
+Tap **Compare Ratings** below the board, then switch between **Maia** and
+**Otter**. The table compares the original move probabilities for three mover
+ratings against one opponent. This works in either game mode, even when
+neither prediction model is playing. Revisit a move before opening the panel
+to see the recorded reply marked **Played**. The comparison uses the displayed
+position without changing the game or the gameplay settings.
 
 ## Screenshots
 
@@ -78,21 +78,22 @@ These screenshots predate the history-navigation controls described below.
 
 ## Setup
 
-The validated development host is Xcode 27.1 on an Apple-silicon Mac. The app
+The validated development host is Xcode 27.2 on an Apple-silicon Mac. The app
 uses Swift 6 language mode and targets iOS 26. Initial package resolution and
 model downloads require network access. The current Arasan source snapshot
 supports arm64, including on the iOS simulator.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.13.0 uses these coordinated source versions.
+SwiftChessDemo 1.14.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.5.0 | Local sibling checkout for annotated studies and move navigation |
-| StockfishEmbedded | 1.17.0 | Local sibling checkout and its verified NNUE asset |
+| StockfishEmbedded | 1.17.1 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.8.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
+| OtterEmbedded | 1.0.0 | Exact Git revision and model verified by `Scripts/prepare-otter.sh` |
 | ONNX Runtime | 1.24.2 | NuGet-derived XCFramework resolved and verified by SwiftPM |
 
 These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
@@ -100,7 +101,7 @@ These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
 weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.0 and
 accepts compatible releases within major version 1. The lockfile selects 1.8.0.
 Use the listed source tags for sibling checkouts because SwiftPM does not pin
-local path dependencies. When upgrading, check out StockfishEmbedded 1.17.0 and
+local path dependencies. When upgrading, check out StockfishEmbedded 1.17.1 and
 rerun its network helper before building the Demo. Resolve Xcode packages to
 load the new Arasan release and its bundled network.
 
@@ -114,9 +115,9 @@ GitHub. The parent folder can be any local directory.
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.13.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.14.0 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
-git clone --branch v1.17.0 https://github.com/Trickfest/StockfishEmbedded.git
+git clone --branch v1.17.1 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
 The resulting layout should be:
@@ -134,12 +135,15 @@ Xcode or building it with `xcodebuild`:
 ```sh
 (cd StockfishEmbedded && Scripts/download-nnue.sh)
 (cd SwiftChessDemo && Scripts/download-maia-model.sh)
+(cd SwiftChessDemo && Scripts/prepare-otter.sh)
 ```
 
 The tagged project uses `Package.resolved` to pin MaiaEmbedded and ArasanEmbedded.
 MaiaEmbedded's manifest pins the runtime archive by URL and SHA-256 checksum.
-The built app runs inference offline using the resolved runtime and bundled
-model.
+The new Otter preparation step checks out the public source and bundled model
+under ignored `Packages/DemoOtter/Upstream`. Run it once before opening Xcode
+even if upgrading an existing checkout. The [Demo adapter](Docs/OTTER.md)
+keeps both models on the same runtime without modifying upstream code.
 
 See [Maia integration](Docs/MAIA.md#setup-and-source-organization) for upgrade
 steps and package resolution troubleshooting.
@@ -148,7 +152,7 @@ The Stockfish download script chooses and verifies the network required by its
 vendored source. The Xcode project copies that sibling file into the app bundle
 and the app supplies its local URL to `SFEngine`. Arasan's Swift package supplies
 its network as a resource bundle. A built app contains the models for all
-three engines.
+four engines.
 
 See `../StockfishEmbedded/README.md` for the authoritative package quick start
 and asset instructions. When StockfishEmbedded changes networks, update the
@@ -254,6 +258,9 @@ How it all fits together:
   to one shared app-local session that owns ordered output delivery, UCI
   handshake/readiness barriers, serialized searches, bounded timeouts, and
   coordinated off-main suspension or teardown.
+- `OtterMoveProvider` uses Otter's Swift API directly. `MaiaMoveProvider`
+  uses MaiaUCI for play. Both provide ranked human move likelihoods and
+  reuse their game-scoped models in the comparison sheet.
 - `ScenarioReplayMoveProvider` supplies deterministic non-live-engine moves for
   scenario replay and scenario-backed tests.
 - The sibling `../StockfishEmbedded` Swift package supplies engine moves over
@@ -273,34 +280,31 @@ Data flow at a glance:
   `Game.status` and draw-claim APIs, then rendered with `ChessGameStatusView`.
 - Legal moves are also captured as `ChessMoveRecord` values before they are
   applied, so `ChessMoveListView` can render SAN without owning the game.
-- When it is the engine's turn, the selected live engine provider uses
-  `ChessUCI` to format the UCI `position` and `go` command strings sent to the
-  embedded engine.
+- Stockfish, Arasan and Maia use UCI commands. Otter receives a typed
+  request containing the starting position, recorded moves and model inputs.
+  The app validates the returned move against the live game in every case.
 - Opponent searches start immediately after the user's move. SwiftChessDemo
   keeps a minimum visible thinking interval before applying very fast replies,
   but it does not add that interval on top of slower real searches.
-- The selected live engine streams `info` lines through its provider, where
+- The scoring engine streams `info` lines through its provider, where
   `ChessUCI` parses them into White-positive evaluation values for
   `ChessEvaluationBar`.
-- Live engine searches use UCI `go movetime`, so the selected move-time value is
+- Stockfish and Arasan searches use UCI `go movetime`, so the selected move-time value is
   the engine's intended thinking budget. SwiftChessDemo also keeps an app-side
   safety timeout slightly above that budget, asks the engine to stop if needed,
   applies the returned `bestmove` when available, and uses the existing status
   display for a brief nonfatal notice before returning to the normal game
   status.
-- When suggestions are enabled, SwiftChessDemo asks the selected engine for up
-  to three MultiPV analysis lines on the human player's turn, caches the ranked
-  first moves, and filters the visible ChessUI arrows according to the user's
-  suggestion-count picker. ChessUI renders the arrows but does not decide which
-  moves to suggest.
-- The engine returns `bestmove`; `ChessUCI` parses it into a `ChessCore.Move`.
+- On the human player's turn, suggestions use up to three ranked moves from
+  the selected provider: MultiPV search lines or original model probabilities.
+  ChessUI renders the requested number of arrows. A sampled human-model move
+  need not be the highest-probability suggestion.
 - Engine-vs-engine mode starts paused with default Stockfish-vs-Arasan
   settings. The game screen is the single place to choose White and Black
   engines, move-time budgets, pacing, and stress options before pressing Play
   or Step.
-- Engine-vs-engine uses the same UCI `go movetime` search policy as
-  human-vs-engine play. The app derives its safety timeout from the selected
-  move time, so there is no separate user-facing timeout setting.
+- Both game modes use the same provider-specific timeouts. Search budgets
+  apply only to Stockfish and Arasan, not Otter or Maia.
 - Both native wrappers temporarily redirect process-wide C++ standard streams,
   so the demo never runs them concurrently. At a cross-engine boundary it
   suspends Stockfish after `bestmove`, runs Arasan, and then resumes the same
@@ -342,7 +346,7 @@ Reference-app boundaries:
 
 Key files to read:
 - `SwiftChessDemo/ContentView.swift`: setup UI for choosing the game mode and
-  human side before entering the game screen.
+  human side, opponent and optional Otter settings before the first move.
 - `SwiftChessDemo/GameView.swift`: board UI, live piece-set, board-theme,
   engine-selection, and none/inside/outside coordinate-label switching during
   play, visible ChessUI status and move-list components, status-row engine
@@ -364,9 +368,13 @@ Key files to read:
   and app-local facade over the shared embedded-engine session.
 - `SwiftChessDemo/ArasanMoveProvider.swift`: thin Arasan transport adapter and
   app-local facade over the shared embedded-engine session.
+- `SwiftChessDemo/OtterMoveProvider.swift` and `OtterSettings.swift`: direct
+  prediction, cancellation, move selection and simulated game context.
+- `SwiftChessDemo/RatingComparison.swift` and `RatingComparisonView.swift`:
+  snapshot-based probability tables for either human-move model.
 - `SwiftChessDemo/EmbeddedEngineProviderSession.swift`: shared handshake,
   readiness, search serialization, timeout, ordered-output, and asynchronous
-  native teardown policy for both embedded engines.
+  native teardown policy for the UCI providers.
 - `SwiftChessDemo/DemoEngineProvider.swift`: app-local engine abstraction and
   shared request/event models used by live engine providers.
 - `SwiftChessDemo/GameScenario.swift`: scenario-file loading and PGN validation
@@ -405,7 +413,7 @@ Scripts/validate.sh
   commits or pushes.
 - The hosted workflow checks out `SwiftChessDemo`, `SwiftChessTools`, and
   `StockfishEmbedded` as siblings at the specified release refs and downloads
-  the Stockfish and Maia models. `Scripts/github-ci.sh` runs the app-hosted
+  the Stockfish and Maia models. `Scripts/github-ci.sh` prepares Otter, runs the app-hosted
   unit tests with SwiftPM package resolution and verifies the generic iOS
   Release build. The simulator UI suite remains local.
 - Hosted validation is supplemental and nonblocking. A missing or failed run,
@@ -415,10 +423,11 @@ Scripts/validate.sh
 - The shared local scheme includes both fast scenario unit tests and full UI
   tests. The unit tests run inside the demo app host so `Bundle.main` loads the
   same bundled scenarios the app uses at runtime.
-- Both real embedded providers search the same opening, Black-to-move,
+- All four real providers handle the same opening, Black-to-move,
   promotion, checkmate, and stalemate positions, then search again after the
   terminal positions. Assertions check legal moves and exact request identity,
-  not matching engine choices or scores. Shared fake-transport tests exercise
+  not matching engine choices or scores. Otter also plays both colors
+  against every other engine and itself. Shared fake-transport tests exercise
   readiness replacement, timeouts, late output, and cross-engine teardown with
   each wrapper's actual startup sequence; Stockfish suspend/resume remains a
   separate engine-specific check.
@@ -434,7 +443,7 @@ Scripts/validate.sh
   keep simulator runs fast. UI tests that exercise live engine replies can also
   set `SWIFT_CHESS_DEMO_UI_TEST_ENGINE_REPLY_DELAY=1.0` to reduce the visible
   thinking pause. Normal app launches do not set these flags and default to
-  Stockfish unless the player selects Arasan from the game screen.
+  Stockfish unless the player chooses another engine.
 - Engine-vs-engine unit tests use fake engine providers to verify that Play,
   Pause, Step, per-side engine/move-time settings, safety-timeout propagation,
   automatic draw-claim policy, and seeded stress randomization behave
@@ -443,9 +452,9 @@ Scripts/validate.sh
   engine-demo controls off the setup screen, then launches into a paused game
   with demo-only playback controls visible and the normal live-game engine
   picker hidden.
-- Live UI tests play two human moves against each engine and verify two legal
-  replies. Mixed-engine matches run at 250 ms with Fast pacing in both color
-  assignments and verify six recorded plies. These complement, rather than
+- Live UI tests cover human games against Stockfish, Arasan and Otter.
+  Mixed matches include both Stockfish/Arasan color assignments and
+  Otter versus Maia with Fast pacing and six recorded plies. These complement, rather than
   replace, deterministic scenario tests and owner testing on physical devices.
 - History model tests verify read-only browsing, live replies while an older
   position stays selected, return-to-live play, explicit draw outcomes, reset,
@@ -481,7 +490,7 @@ Scenario files:
 - See `Docs/SCENARIOS.md` for scenario authoring steps,
   index-field expectations, and the manual launch environment variables.
 
-Sibling dependencies:
+Engine and rules dependencies:
 - `../SwiftChessTools`: public sibling checkout that provides the `ChessCore`,
   `ChessUI`, and `ChessUCI` Swift package products.
 - `../StockfishEmbedded`: public sibling checkout that provides the
@@ -489,6 +498,9 @@ Sibling dependencies:
   the app bundle by the Xcode project.
 - `ArasanEmbedded`: public Swift package dependency resolved from GitHub that
   provides the `ArasanEmbedded` product.
+- `MaiaEmbedded`: remote SwiftPM dependency supplying Maia, MaiaUCI and
+  the shared ONNX Runtime.
+- `OtterEmbedded`: pinned public checkout built through `Packages/DemoOtter`.
 - The parent folder can be any local directory; it does not need to be a Git
   repo.
 - Because the two local package dependencies are sibling source checkouts rather
@@ -505,7 +517,7 @@ These are candidates, not scheduled work or release requirements:
 - Independent suggestion search-time controls and configurable safety timeouts.
 - More scenario coverage for unusual endgames, draw claims, promotions, and
   long games, plus short README videos.
-- Additional move providers beyond the current Stockfish and Arasan adapters.
+- Additional move providers using the common search or prediction interface.
 - App Store distribution, subject to separate approval and licensing review.
 
 Reusable rules/UI stay in SwiftChessTools; engine lifecycle remains app-owned.

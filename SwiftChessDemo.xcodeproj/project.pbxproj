@@ -11,6 +11,7 @@
         AAA100000000000000000001 /* MaiaUCI in Frameworks */ = {isa = PBXBuildFile; productRef = AAA100000000000000000003; };
         AAA100000000000000000004 /* Maia model in Resources */ = {isa = PBXBuildFile; fileRef = AAA100000000000000000005; };
 		A5A100000000000000000001 /* ArasanEmbedded in Frameworks */ = {isa = PBXBuildFile; productRef = A5A100000000000000000003 /* ArasanEmbedded */; };
+		077E00000000000000000001 /* OtterEmbedded in Frameworks */ = {isa = PBXBuildFile; productRef = 077E00000000000000000003 /* OtterEmbedded */; };
 		BBD7F41F30051B6E0044C1DF /* ChessCore in Frameworks */ = {isa = PBXBuildFile; productRef = D4D200000000000000000004 /* ChessCore */; };
 		BBD7F42030051B6E0044C1DF /* ChessUI in Frameworks */ = {isa = PBXBuildFile; productRef = D4D200000000000000000005 /* ChessUI */; };
 		BBD7F42130051B6E0044C1DF /* ChessUCI in Frameworks */ = {isa = PBXBuildFile; productRef = D4D200000000000000000006 /* ChessUCI */; };
@@ -90,6 +91,7 @@
 				BBD7F41F30051B6E0044C1DF /* ChessCore in Frameworks */,
 				F1E000000000000000000001 /* SFEngine in Frameworks */,
 				A5A100000000000000000001 /* ArasanEmbedded in Frameworks */,
+				077E00000000000000000001 /* OtterEmbedded in Frameworks */,
                 AAA100000000000000000001 /* MaiaUCI in Frameworks */,
                 AAA100000000000000000006 /* MaiaEmbedded in Frameworks */,
 				D4D200000000000000000001 /* (null) in Frameworks */,
@@ -181,6 +183,7 @@
 				D4D200000000000000000006 /* ChessUCI */,
 				F1E000000000000000000004 /* SFEngine */,
 				A5A100000000000000000003 /* ArasanEmbedded */,
+				077E00000000000000000003 /* OtterEmbedded */,
                 AAA100000000000000000003 /* MaiaUCI */,
                 AAA100000000000000000007 /* MaiaEmbedded */,
 			);
@@ -272,6 +275,7 @@
 				F1E000000000000000000005 /* XCLocalSwiftPackageReference "../StockfishEmbedded" */,
 				A5A100000000000000000002 /* XCRemoteSwiftPackageReference "ArasanEmbedded" */,
 				AAA100000000000000000002 /* XCRemoteSwiftPackageReference "MaiaEmbedded" */,
+				077E00000000000000000002 /* XCLocalSwiftPackageReference "Packages/DemoOtter" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BBE95A3E2F09B47C003C9B73 /* Products */;
@@ -489,7 +493,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemo";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -521,7 +525,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemo";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -547,7 +551,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -572,7 +576,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -598,7 +602,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -625,7 +629,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.13.0;
+				MARKETING_VERSION = 1.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -680,6 +684,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		077E00000000000000000002 /* XCLocalSwiftPackageReference "Packages/DemoOtter" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/DemoOtter;
+		};
 		D4D200000000000000000003 /* XCLocalSwiftPackageReference "../SwiftChessTools" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../SwiftChessTools;
@@ -710,6 +718,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		077E00000000000000000003 /* OtterEmbedded */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 077E00000000000000000002 /* XCLocalSwiftPackageReference "Packages/DemoOtter" */;
+			productName = OtterEmbedded;
+		};
         AAA100000000000000000007 = {isa = XCSwiftPackageProductDependency; package = AAA100000000000000000002; productName = MaiaEmbedded; };
         AAA100000000000000000003 = {isa = XCSwiftPackageProductDependency; package = AAA100000000000000000002; productName = MaiaUCI; };
 		A5A100000000000000000003 /* ArasanEmbedded */ = {

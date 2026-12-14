@@ -11,9 +11,10 @@
 import ChessCore
 import Foundation
 import MaiaEmbedded
+import OtterEmbedded
 
 /// The selected timeline position, captured when the comparison opens.
-struct MaiaComparisonPosition {
+struct RatingComparisonPosition {
     let fen: String
     let initialFEN: String
     let moves: [String]
@@ -25,16 +26,50 @@ struct MaiaComparisonPosition {
 
     func compare(
         using provider: MaiaMoveProvider, ratings: [Int], opponentRating: Int
-    ) async throws -> MaiaComparisonResult {
+    ) async throws -> RatingComparisonResult {
         let request = MaiaRequest(initialFEN: initialFEN, moves: moves, useHistory: true)
         let pairs = ratings.map { MaiaRatingPair(selfRating: $0, opponentRating: opponentRating) }
         let predictions = try await provider.compare(request, ratings: pairs)
         try Task.checkCancellation()
 
-        guard let first = predictions.first else { throw MaiaComparisonError.unavailable }
-        if first.terminal {
-            return MaiaComparisonResult(rows: [], isTerminal: true, otherMoveProbabilities: nil)
+        guard let first = predictions.first else { throw RatingComparisonError.unavailable }
+        if first.terminal { return .terminal }
+        return try makeTable(predictions.map {
+            Column(rankedMoves: $0.rankedMoves, probabilities: $0.probabilities)
+        })
+    }
+
+    func compare(
+        using provider: OtterMoveProvider, ratings: [Int], opponentRating: Int
+    ) async throws -> RatingComparisonResult {
+        var columns: [Column] = []
+        for rating in ratings {
+            try Task.checkCancellation()
+            let request = OtterRequest(
+                initialFEN: initialFEN, moves: moves,
+                activeRating: OtterRating(elo: rating), opponentRating: OtterRating(elo: opponentRating)
+            )
+            do {
+                let prediction = try await provider.compare(request)
+                columns.append(Column(
+                    rankedMoves: prediction.moves.map(\.uci),
+                    probabilities: Dictionary(uniqueKeysWithValues: prediction.moves.map { ($0.uci, $0.probability) })
+                ))
+            } catch OtterError.gameOver {
+                return .terminal
+            }
         }
+        try Task.checkCancellation()
+        return try makeTable(columns)
+    }
+
+    private struct Column {
+        let rankedMoves: [String]
+        let probabilities: [String: Double]
+    }
+
+    private func makeTable(_ predictions: [Column]) throws -> RatingComparisonResult {
+        guard let first = predictions.first else { throw RatingComparisonError.unavailable }
 
         // Take the leading candidates from every rating so a move that is common
         // at only one level still earns a row. Keep the recorded move visible.
@@ -46,7 +81,7 @@ struct MaiaComparisonPosition {
         let serializer = SANSerializer()
         let rows = try featured.map { coordinate in
             let move = try Move(string: coordinate)
-            return MaiaComparisonResult.Row(
+            return RatingComparisonResult.Row(
                 id: coordinate,
                 san: serializer.san(for: move, in: game),
                 probabilities: predictions.map { $0.probabilities[coordinate, default: 0] },
@@ -62,11 +97,13 @@ struct MaiaComparisonPosition {
         let otherProbabilities = otherMoves.isEmpty ? nil : predictions.map { prediction in
             otherMoves.reduce(0) { $0 + prediction.probabilities[$1, default: 0] }
         }
-        return MaiaComparisonResult(rows: rows, isTerminal: false, otherMoveProbabilities: otherProbabilities)
+        return RatingComparisonResult(rows: rows, isTerminal: false, otherMoveProbabilities: otherProbabilities)
     }
 }
 
-struct MaiaComparisonResult {
+struct RatingComparisonResult {
+    static let terminal = Self(rows: [], isTerminal: true, otherMoveProbabilities: nil)
+
     struct Row: Identifiable {
         let id: String
         let san: String
@@ -79,8 +116,8 @@ struct MaiaComparisonResult {
     let otherMoveProbabilities: [Double]?
 }
 
-enum MaiaComparisonError: LocalizedError {
+enum RatingComparisonError: LocalizedError {
     case unavailable
 
-    var errorDescription: String? { "Maia comparison is unavailable for this game." }
+    var errorDescription: String? { "Rating comparison is unavailable for this game." }
 }

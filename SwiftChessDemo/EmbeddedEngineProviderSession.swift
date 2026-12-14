@@ -220,7 +220,8 @@ final class EmbeddedEngineProviderSession: DemoEngineProvider {
     func suspend() {
         resetTransientState(invalidateTransportIdentity: false)
 
-        guard let transport else { return }
+        // A display-only evaluation may already have released the streams.
+        guard let transport, !isTransportSuspended else { return }
         guard let suspendableTransport = transport as? any EmbeddedEngineSuspendableTransport else {
             discardTransport()
             return
