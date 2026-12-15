@@ -66,6 +66,7 @@ struct RatingComparisonView: View {
         perspective: PieceColor,
         boardTheme: ChessBoardTheme,
         pieceSet: ChessPieceSet,
+        pieceRenderingScaleOverrides: [ChessPieceSet: CGFloat],
         compare: @escaping @MainActor (RatingComparisonPosition, DemoEngineKind, [Int], Int) async throws -> RatingComparisonResult
     ) {
         _selection = State(initialValue: Selection(engine: initialEngine == .otter ? .otter : .maia))
@@ -76,6 +77,7 @@ struct RatingComparisonView: View {
             perspective: perspective,
             boardTheme: boardTheme,
             pieceSet: pieceSet,
+            pieceRenderingScaleOverrides: pieceRenderingScaleOverrides,
             showsCoordinateLabels: false,
             interactionMode: .readOnly
         ))

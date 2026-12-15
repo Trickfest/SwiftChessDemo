@@ -23,7 +23,7 @@ and `MaiaEmbedded` from their public GitHub releases. Maia model weights are
 provisioned separately with `Scripts/download-maia-model.sh` and bundled from
 ignored `Resources/Models`.
 
-The validated development host is an Apple-silicon Mac with Xcode 27.2. The app
+The validated development host is an Apple-silicon Mac with Xcode 27.3. The app
 uses Swift 6 language mode and targets iOS 26. Arasan's current source snapshot
 is arm64-only, so do not treat
 an x86_64 simulator build failure as an app regression.

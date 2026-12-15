@@ -106,9 +106,11 @@ struct GameView: View {
                 initialEngine: comparison.engine,
                 perspective: viewModel.playerColor,
                 boardTheme: viewModel.boardTheme,
-                pieceSet: viewModel.pieceSet,
+                pieceSet: viewModel.pieceSet.preset,
+                pieceRenderingScaleOverrides: viewModel.boardModel.pieceRenderingScaleOverrides,
                 compare: viewModel.compareRatings
             )
+            .chessPieceArtwork(viewModel.pieceArtwork)
         }
         .alert(item: $viewModel.activeAlert) { alert in
             switch alert {
@@ -382,6 +384,7 @@ struct GameView: View {
             .onMove { attempt in
                 viewModel.handleUserMove(move: attempt.move, isLegal: attempt.isLegal)
             }
+            .chessPieceArtwork(viewModel.pieceArtwork)
             .aspectRatio(1, contentMode: .fit)
             .overlay(alignment: .topLeading) {
                 if viewModel.showsUITestDiagnostics {
@@ -873,7 +876,7 @@ struct GameView: View {
     private var pieceSetControl: some View {
         Menu {
             Picker("Pieces", selection: $viewModel.pieceSet) {
-                ForEach(ChessPieceSet.availableSets) { pieceSet in
+                ForEach(DemoPieceSet.gameChoices, id: \.self) { pieceSet in
                     Text(pieceSet.displayName).tag(pieceSet)
                 }
             }
@@ -891,9 +894,10 @@ struct GameView: View {
     }
 
     private var pieceSizeControl: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let sizeLabel = viewModel.pieceSet == .customKnights ? "Knight size" : "Piece size"
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Piece size")
+                Text(sizeLabel)
                 Spacer()
                 Text("\(Int((viewModel.pieceRenderingScale * 100).rounded()))%")
                     .monospacedDigit()
@@ -903,7 +907,7 @@ struct GameView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(!viewModel.hasPieceRenderingScaleOverride)
-                .accessibilityLabel("Reset piece size to default")
+                .accessibilityLabel("Reset \(sizeLabel.lowercased()) to default")
                 .accessibilityIdentifier("Game.resetPieceSize")
             }
             Slider(
@@ -914,7 +918,7 @@ struct GameView: View {
                 in: ChessBoardModel.pieceRenderingScaleRange,
                 step: 0.01
             )
-            .accessibilityLabel("Piece size for \(viewModel.pieceSet.displayName)")
+            .accessibilityLabel("\(sizeLabel) for \(viewModel.pieceSet.displayName)")
             .accessibilityValue("\(Int((viewModel.pieceRenderingScale * 100).rounded())) percent")
             .accessibilityIdentifier("Game.pieceSizeSlider")
         }

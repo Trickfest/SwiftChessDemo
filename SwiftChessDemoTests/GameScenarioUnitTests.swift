@@ -1192,25 +1192,72 @@ final class GameViewModelAnalysisRefreshTests: XCTestCase {
 
 @MainActor
 final class GameViewModelEngineDemoTests: XCTestCase {
+    func testCustomSizesAreIndependentOfEachOtherAndOfTheFallbackInBothModes() {
+        for mode in [DemoGameMode.humanVsEngine, .engineVsEngine] {
+            let harness = EngineAnalysisHarness()
+            let model = harness.makeViewModel(gameMode: mode)
+            defer { model.cleanup() }
+            let board = model.boardModel
+            let initialFEN = board.fen
+            model.pieceSet = .builtIn(.sashiteMerida)
+            model.setPieceRenderingScale(0.71)
+            model.pieceSet = .builtIn(.classicStaunton)
+            XCTAssertNil(model.pieceArtwork)
+            XCTAssertEqual(model.pieceRenderingScale, 0.80)
+            model.setPieceRenderingScale(0.87)
+            model.pieceSet = .prism
+            XCTAssertNotNil(model.pieceArtwork)
+            XCTAssertEqual(model.pieceRenderingScale, 0.80)
+            model.setPieceRenderingScale(0.95)
+            model.pieceSet = .customKnights
+            XCTAssertEqual(model.pieceRenderingScale, 0.82)
+            XCTAssertFalse(model.hasPieceRenderingScaleOverride)
+            model.setPieceRenderingScale(0.63)
+            XCTAssertEqual(board.pieceSet, .sashiteMerida)
+            XCTAssertEqual(board.effectiveRenderingScale(for: .sashiteMerida), 0.71)
+            model.pieceSet = .prism
+            XCTAssertEqual(model.pieceRenderingScale, 0.95)
+            model.resetPieceRenderingScale()
+            XCTAssertEqual(model.pieceRenderingScale, 0.80)
+            XCTAssertFalse(model.hasPieceRenderingScaleOverride)
+            model.pieceSet = .customKnights
+            XCTAssertEqual(model.pieceRenderingScale, 0.63)
+            model.setPieceRenderingScale(1.1)
+            XCTAssertEqual(model.pieceRenderingScale, 1.0)
+            model.setPieceRenderingScale(.nan)
+            XCTAssertEqual(model.pieceRenderingScale, 0.82)
+            model.pieceSet = .builtIn(.classicStaunton)
+            XCTAssertEqual(board.pieceSet, .classicStaunton)
+            XCTAssertNil(model.pieceArtwork)
+            XCTAssertEqual(model.pieceRenderingScale, 0.87)
+            XCTAssertEqual(board.effectiveRenderingScale(for: .classicStaunton), 0.87)
+            model.pieceSet = .builtIn(.sashiteMerida)
+            XCTAssertNil(model.pieceArtwork)
+            XCTAssertEqual(model.pieceRenderingScale, 0.71)
+            XCTAssertTrue(board === model.boardModel)
+            XCTAssertEqual(board.fen, initialFEN)
+        }
+    }
+
     func testPieceSizingIsIndependentPerSetInBothGameModes() {
         for mode in [DemoGameMode.humanVsEngine, .engineVsEngine] {
             let harness = EngineAnalysisHarness()
             let viewModel = harness.makeViewModel(gameMode: mode)
             let initialFEN = viewModel.positionFEN
-            viewModel.pieceSet = .sashiteMerida
+            viewModel.pieceSet = .builtIn(.sashiteMerida)
             XCTAssertEqual(viewModel.pieceRenderingScale, 0.80)
             XCTAssertFalse(viewModel.hasPieceRenderingScaleOverride)
             viewModel.setPieceRenderingScale(0.76)
             XCTAssertEqual(viewModel.boardModel.effectiveRenderingScale(for: .sashiteMerida), 0.76)
-            viewModel.pieceSet = .artDecoMonochrome
+            viewModel.pieceSet = .builtIn(.artDecoMonochrome)
             XCTAssertEqual(viewModel.pieceRenderingScale, 0.85)
             viewModel.setPieceRenderingScale(0.92)
-            viewModel.pieceSet = .sashiteMerida
+            viewModel.pieceSet = .builtIn(.sashiteMerida)
             XCTAssertEqual(viewModel.pieceRenderingScale, 0.76)
             viewModel.resetPieceRenderingScale()
             XCTAssertEqual(viewModel.pieceRenderingScale, 0.80)
             XCTAssertFalse(viewModel.hasPieceRenderingScaleOverride)
-            viewModel.pieceSet = .artDecoMonochrome
+            viewModel.pieceSet = .builtIn(.artDecoMonochrome)
             XCTAssertEqual(viewModel.pieceRenderingScale, 0.92)
             XCTAssertEqual(viewModel.positionFEN, initialFEN)
         }
@@ -1626,6 +1673,34 @@ final class GameViewModelEngineDemoTests: XCTestCase {
 
 @MainActor
 final class GameViewModelHistoryTests: XCTestCase {
+    func testCustomArtworkChangesLeaveHistoricalAndLivePositionsAlone() throws {
+        for mode in [DemoGameMode.humanVsEngine, .engineVsEngine] {
+            let harness = EngineAnalysisHarness()
+            let model = harness.makeViewModel(gameMode: mode, initialTimeline: try Self.timeline(["e2e4", "e7e5"]))
+            defer { model.cleanup() }
+            model.selectPosition(atPly: 1)
+            let displayed = model.boardModel.fen
+            let live = model.livePositionFEN
+            let requests = harness.stockfish.requests.count
+            let cancellations = harness.stockfish.cancelAnalysisCount
+            for choice in DemoPieceSet.customSets {
+                model.pieceSet = choice
+                model.setPieceRenderingScale(0.67)
+                XCTAssertEqual(model.selectedMovePly, 1)
+                XCTAssertEqual(model.boardModel.fen, displayed)
+                XCTAssertEqual(model.livePositionFEN, live)
+                XCTAssertEqual(model.boardModel.interactionMode, .readOnly)
+                XCTAssertEqual(harness.stockfish.requests.count, requests)
+                XCTAssertEqual(harness.stockfish.cancelAnalysisCount, cancellations)
+            }
+            model.returnToLive()
+            XCTAssertEqual(model.boardModel.fen, live)
+            XCTAssertEqual(model.pieceSet, .customKnights)
+            XCTAssertNotNil(model.pieceArtwork)
+            XCTAssertEqual(model.pieceRenderingScale, 0.67)
+        }
+    }
+
     func testRecordedScoresFollowSearchedPlyAndEngineWithoutStartingHistoricalSearches() throws {
         let harness = EngineAnalysisHarness()
         var configuration = Self.fastDemo
@@ -1935,7 +2010,7 @@ final class GameViewModelHistoryTests: XCTestCase {
             let harness = EngineAnalysisHarness()
             let model = harness.makeViewModel(gameMode: mode, initialTimeline: try Self.timeline(["e2e4", "e7e5"]))
             defer { model.cleanup() }
-            model.pieceSet = .sashiteMerida
+            model.pieceSet = .builtIn(.sashiteMerida)
             model.setPieceRenderingScale(0.76)
             model.boardTheme = .artDecoMonochrome
             model.boardModel.perspective = .black

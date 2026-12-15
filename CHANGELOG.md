@@ -5,7 +5,17 @@ All notable changes to SwiftChessDemo should be documented in this file.
 Entries stay under `Unreleased` until the repo is tagged or otherwise prepared
 for a release. Tagged releases use dated version headings.
 
-## Unreleased
+## 1.15.0 - 2026-12-15
+
+- Added **Classic Staunton**, a built-in set from
+  [SwiftChessTools 1.6.0](https://github.com/Trickfest/SwiftChessTools/releases/tag/v1.6.0),
+  to both game modes and the annotated game. Use the matching SwiftChessTools
+  sibling checkout when building this release.
+- Added **Prism (Custom)** to demonstrate a full set of twelve app-owned SVGs.
+  **Custom Knights Only** uses Prism knights and falls back to Sashite Merida
+  for every other piece.
+- Added independent size controls for the custom selections during play.
+  The chosen artwork carries through history and rating comparisons.
 
 ## 1.14.1 - 2026-12-14
 

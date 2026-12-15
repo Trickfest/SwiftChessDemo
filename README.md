@@ -31,6 +31,46 @@ The [sample PGN](SwiftChessDemo/FirstReplies.pgn) and its
 [SwiftUI destination](SwiftChessDemo/AnnotatedGameSampleView.swift) show how
 to present an original study using only ChessCore and ChessUI.
 
+## Custom piece artwork
+
+Open **Preferences → Pieces** during **Human vs Engine** or **Engine vs Engine**.
+You can also open the grid menu in the toolbar of **Explore an Annotated Game**.
+Try switching sets while looking at a variation or reviewing a past move.
+The selected position stays in place.
+
+| Classic Staunton | Prism (Custom) | Custom Knights Only |
+| --- | --- | --- |
+| <img src="Images/classic-staunton.png" alt="Ivory and ebony Classic Staunton pieces." width="320"> | <img src="Images/prism.png" alt="Faceted pearl and midnight blue pieces with turquoise and amber accents." width="320"> | <img src="Images/custom-knights.png" alt="Prism knights among Sashite Merida pieces." width="320"> |
+| Select the built-in `.classicStaunton` preset. ChessUI supplies every image. | The app supplies all twelve images. | The app supplies two knight images. Sashite Merida supplies the other ten. |
+
+[DemoPieceSet.swift](SwiftChessDemo/DemoPieceSet.swift) combines ChessUI's
+built-in choices with [Prism artwork from the app's asset catalog](SwiftChessDemo/Assets.xcassets/Prism).
+To replace just the knights, return `nil` for all other pieces.
+
+```swift
+import ChessCore
+import ChessUI
+import SwiftUI
+
+let knights = ChessPieceArtwork(renderingScale: 0.82) { piece in
+    guard piece.kind == .knight else { return nil }
+    return Image(piece.color == .white ? .prismWhiteKnight : .prismBlackKnight)
+}
+
+ChessBoardView(model: boardModel)
+    .chessPieceArtwork(knights)
+```
+
+In a game, **Piece size** starts at 80% for both Classic Staunton and Prism.
+**Knight size** starts at 82% for Custom Knights Only and leaves the other pieces at their
+Sashite Merida size. Each choice remembers its own adjustment for the game.
+**Default** resets only the selected choice. Drags, move animations, promotion
+choices, history and the rating comparison board follow the selected artwork.
+The annotated game has its own selection and uses the default sizes.
+[AnnotatedGameSampleView](SwiftChessDemo/AnnotatedGameSampleView.swift) passes
+the preset to `ChessAnnotatedGameView` and supplies any custom images with
+`.chessPieceArtwork(_:)`. Switching pieces keeps your place in a variation.
+
 ## Play against Otter or Maia
 
 Choose **Human vs Engine**, your side, and an **Opponent** before **Start Game**.
@@ -79,18 +119,22 @@ These screenshots predate the history-navigation controls described below.
 
 ## Setup
 
-The validated development host is Xcode 27.2 on an Apple-silicon Mac. The app
+The validated development host is Xcode 27.3 on an Apple-silicon Mac. The app
 uses Swift 6 language mode and targets iOS 26. Initial package resolution and
 model downloads require network access. The current Arasan source snapshot
 supports arm64, including on the iOS simulator.
 
+The artwork examples use `ChessPieceSet.classicStaunton`, `ChessPieceArtwork`
+and `.chessPieceArtwork(_:)` from SwiftChessTools 1.6.0. If you work from the
+main branches, keep both checkouts in sync.
+
 ### Release dependency baseline
 
-SwiftChessDemo 1.14.1 uses these coordinated source versions.
+SwiftChessDemo 1.15.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
-| SwiftChessTools | 1.5.0 | Local sibling checkout for annotated studies and move navigation |
+| SwiftChessTools | 1.6.0 | Local sibling checkout for custom artwork, annotated studies and move navigation |
 | StockfishEmbedded | 1.17.1 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.8.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
@@ -101,10 +145,9 @@ These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
 `nn-6abd563d6cfa.nnue` and Arasan upstream `0b3ed483` with retrained version-11
 weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.0 and
 accepts compatible releases within major version 1. The lockfile selects 1.8.0.
-Use the listed source tags for sibling checkouts because SwiftPM does not pin
-local path dependencies. When upgrading, check out StockfishEmbedded 1.17.1 and
-rerun its network helper before building the Demo. Resolve Xcode packages to
-load the new Arasan release and its bundled network.
+SwiftPM does not pin local path dependencies. To reproduce 1.15.0, use the
+listed source tags for sibling checkouts. Rerun the Stockfish network helper
+before building and resolve Xcode packages to load Arasan and its network.
 
 ### Checkout layout
 
@@ -112,12 +155,14 @@ SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
 GitHub. The parent folder can be any local directory.
 
+These commands check out the matching sources for SwiftChessDemo 1.15.0.
+
 ```sh
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.14.1 https://github.com/Trickfest/SwiftChessDemo.git
-git clone --branch v1.5.0 https://github.com/Trickfest/SwiftChessTools.git
+git clone --branch v1.15.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.6.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.17.1 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
@@ -179,13 +224,10 @@ account-specific file uncommitted. Use it instead of changing the Team or
 Bundle Identifier fields in Xcode, which may write target-level overrides into
 the shared project file.
 
-The gameplay Preferences panel has a **Piece size** slider (50–100%) in both
-Human vs Engine and Engine vs Engine modes. It adjusts the selected piece set
-immediately, including moving pieces and promotion choices. **Default** restores
-that set's bundled size. Each set remembers its value during the current game;
-a new game starts with package defaults. This demonstrates SwiftChessTools'
-`ChessBoardModel.pieceRenderingScaleOverrides` API. The demo
-requires the sibling SwiftChessTools checkout at 1.5.0 or later.
+In both game modes, the Preferences size slider (50–100%) uses
+`ChessBoardModel.pieceRenderingScaleOverrides` for presets and
+`ChessPieceArtwork(renderingScale:imageForPiece:)` for
+[custom pieces](#custom-piece-artwork). A new game starts with default sizes.
 
 ### Game history navigation
 

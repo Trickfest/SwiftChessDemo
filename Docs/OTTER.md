@@ -48,10 +48,10 @@ offline. If verification fails, inspect the checkout and move it aside before
 trying again. No sibling Otter checkout, model conversion or in-app download
 is needed.
 
-Xcode 27.2 may warn that the local SwiftChessTools checkout and MaiaEmbedded's
-remote SwiftChessTools dependency have the same identity. This also occurs on
-Demo 1.13.0. Verify that Xcode resolves SwiftChessTools to the local sibling;
-the project uses one ChessCore for the app and both models.
+Xcode 27.2 and 27.3 may warn that the local SwiftChessTools checkout and
+MaiaEmbedded's remote SwiftChessTools dependency have the same identity.
+Verify that Xcode resolves SwiftChessTools to the local sibling so the app
+and both models share one ChessCore.
 
 OtterEmbedded and MaiaEmbedded both declare a target named `onnxruntime`.
 SwiftPM rejects the duplicate targets even though their archives and checksums

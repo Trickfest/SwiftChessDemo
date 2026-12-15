@@ -96,6 +96,20 @@ final class SwiftChessDemoUITests: XCTestCase {
 
         try select("continuation.c7c5", expecting: "1... c5")
         XCTAssertTrue(try reveal(comment).label.contains("Sicilian"))
+        let pieces = try requireElement(
+            app.descendants(matching: .any)["Study.pieceSetPicker"].firstMatch,
+            named: "study piece picker"
+        )
+        for choice in ["Classic Staunton", "Prism (Custom)", "Custom Knights Only", "Sashite Merida"] {
+            try self.select(choice, from: pieces, in: app)
+            // The toolbar exposes the selection on the checked menu item.
+            pieces.tap()
+            let option = waitForOption(named: choice, in: app)
+            XCTAssertTrue(option.isSelected, "Expected \(choice) to be checked in the study menu")
+            option.tap()
+            XCTAssertEqual(try reveal(current).label, "1... c5")
+            XCTAssertTrue(try reveal(comment).label.contains("Sicilian"))
+        }
         try reveal(evaluation)
         try reveal(app.staticTexts["Evaluation depth 14"])
         try select("continuation.b1c3", expecting: "2. Nc3")
@@ -596,17 +610,39 @@ final class SwiftChessDemoUITests: XCTestCase {
             try requireElement(app.buttons["Start Game"], named: "start game button").tap()
             try waitForGameBoardState(containing: "Piece size: 80%", in: app, named: "default Merida size")
             let slider = app.sliders["Game.pieceSizeSlider"]
+            let size = app.staticTexts["Game.pieceSizeValue"]
             try scrollUntilHittable(slider, named: "piece size slider", in: app)
             slider.adjust(toNormalizedSliderPosition: 0)
-            try waitForGameBoardState(containing: "Piece size: 50%", in: app, named: "smaller Merida pieces")
+            // XCTest can land one slider step short of the requested endpoint.
+            // The board must match the actual value and remember it exactly.
+            let meridaSize = size.label
+            XCTAssertTrue(["50%", "51%"].contains(meridaSize), "Unexpected Merida size \(meridaSize)")
+            try waitForGameBoardState(containing: "Piece size: \(meridaSize)", in: app, named: "smaller Merida pieces")
 
             let picker = app.descendants(matching: .any)["Game.pieceSetPicker"].firstMatch
             try scrollUntilHittable(picker, named: "piece set picker", in: app)
             try select("Art Deco Monochrome", from: picker, in: app)
             try waitForGameBoardState(containing: "Piece size: 85%", in: app, named: "independent Art Deco default")
-            try select("Sashite Merida", from: picker, in: app)
-            try waitForGameBoardState(containing: "Piece size: 50%", in: app, named: "remembered Merida override")
+            try select("Prism (Custom)", from: picker, in: app)
+            try waitForGameBoardState(containing: "Pieces: Prism (Custom)", in: app, named: "app artwork")
+            try scrollUntilHittable(slider, named: "custom set size", in: app)
+            slider.adjust(toNormalizedSliderPosition: 1)
+            let prismSize = size.label
+            XCTAssertTrue(["99%", "100%"].contains(prismSize), "Unexpected Prism size \(prismSize)")
+            try waitForGameBoardState(containing: "Piece size: \(prismSize)", in: app, named: "custom size")
+            try select("Custom Knights Only", from: picker, in: app)
+            try waitForGameBoardState(containing: "Pieces: Custom Knights Only", in: app, named: "partial artwork")
+            XCTAssertTrue(slider.label.contains("Knight size"))
+            try waitForGameBoardState(containing: "Piece size: 82%", in: app, named: "knight default")
+            try select("Prism (Custom)", from: picker, in: app)
+            try waitForGameBoardState(containing: "Piece size: \(prismSize)", in: app, named: "remembered Prism size")
+            XCTAssertEqual(size.label, prismSize)
             let reset = app.buttons["Game.resetPieceSize"]
+            try scrollUntilHittable(reset, named: "reset custom piece size", in: app).tap()
+            try waitForGameBoardState(containing: "Piece size: 80%", in: app, named: "restored Prism default")
+            try select("Sashite Merida", from: picker, in: app)
+            try waitForGameBoardState(containing: "Piece size: \(meridaSize)", in: app, named: "remembered Merida override")
+            XCTAssertEqual(size.label, meridaSize)
             try scrollUntilHittable(reset, named: "reset piece size", in: app).tap()
             try waitForGameBoardState(containing: "Piece size: 80%", in: app, named: "restored Merida default")
             XCTAssertFalse(reset.isEnabled)
@@ -997,6 +1033,11 @@ final class SwiftChessDemoUITests: XCTestCase {
         try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
         let historicalFEN = try displayedFEN(in: app)
 
+        let pieces = app.descendants(matching: .any)["Game.pieceSetPicker"].firstMatch
+        try revealHistoryElement(pieces, in: app)
+        try select("Prism (Custom)", from: pieces, in: app)
+        try waitForGameBoardState(containing: "Pieces: Prism (Custom)", in: app, named: "history artwork")
+        XCTAssertEqual(try displayedFEN(in: app), historicalFEN)
         let compare = app.buttons["Game.compareRatings"]
         try revealHistoryElement(compare, in: app).tap()
         let position = try requireElement(
@@ -1057,6 +1098,7 @@ final class SwiftChessDemoUITests: XCTestCase {
         attachScreenshot(from: app, named: "Otter comparison - same recorded position")
         try requireElement(app.buttons["RatingComparison.done"], named: "close comparison").tap()
         try waitForHistory(selected: 1, live: 20, browsing: true, in: app)
+        try waitForGameBoardState(containing: "Pieces: Prism (Custom)", in: app, named: "preserved artwork")
         XCTAssertEqual(try displayedFEN(in: app), historicalFEN)
     }
 

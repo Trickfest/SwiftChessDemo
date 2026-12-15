@@ -7,9 +7,11 @@ verifies MaiaEmbedded's separately hosted runtime archive. The preparation
 script fetches an exact public OtterEmbedded revision into an ignored checkout.
 The parent folder can be any local directory.
 
-SwiftChessDemo's original source code is licensed under the MIT License in
-`LICENSE`. This keeps the demo useful as reference code for apps built with
-SwiftChessTools.
+SwiftChessDemo's original source code and the twelve original
+[Prism SVGs](SwiftChessDemo/Assets.xcassets/Prism) are
+licensed under the MIT License in `LICENSE`. The knights-only example reuses
+two of these images alongside SwiftChessTools' Sashite Merida pieces (CC0).
+SwiftChessTools supplies the original Classic Staunton SVGs under its MIT License.
 
 The default app target links with `StockfishEmbedded`, which embeds
 GPL-licensed Stockfish code. Distributing that combined Stockfish-linked app
@@ -20,7 +22,9 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
 - SwiftChessTools
   - Path: `../SwiftChessTools`
   - Products: `ChessCore`, `ChessUI`, `ChessUCI`
-  - Coordinated source release: `1.5.0` for annotated studies and move navigation.
+  - SwiftChessDemo 1.15.0 uses [SwiftChessTools 1.6.0](https://github.com/Trickfest/SwiftChessTools/tree/v1.6.0)
+    for the built-in Classic Staunton set, custom piece artwork, annotated
+    studies and move navigation.
   - License: MIT License in `../SwiftChessTools/LICENSE`
   - See `../SwiftChessTools/NOTICE.md` for upstream provenance and attribution.
 - StockfishEmbedded
@@ -53,7 +57,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.14.1, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.15.0, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).

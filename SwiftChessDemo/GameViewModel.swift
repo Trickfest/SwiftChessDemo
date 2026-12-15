@@ -117,33 +117,43 @@ final class GameViewModel: ObservableObject {
 
     /// Drives alert presentation in the view.
     @Published var activeAlert: GameAlert?
-    /// ChessUI piece artwork currently rendered by the board.
-    @Published var pieceSet: ChessPieceSet {
+    /// Preserve the board, game history and engine session when changing appearance.
+    @Published var pieceSet: DemoPieceSet {
         didSet {
-            boardModel.pieceSet = pieceSet
+            boardModel.pieceSet = pieceSet.preset
+            pieceArtwork = pieceSet.artwork(renderingScale: pieceRenderingScale)
         }
     }
-    /// Per-set sizing preferences for this game, owned by the demo app.
-    @Published private(set) var pieceRenderingScaleOverrides: [ChessPieceSet: CGFloat] = [:]
+    // Resolve the twelve images only when the selection or size changes.
+    private(set) var pieceArtwork: ChessPieceArtwork?
+    @Published private var pieceRenderingScaleOverrides: [DemoPieceSet: CGFloat] = [:]
 
     var pieceRenderingScale: CGFloat {
-        boardModel.effectiveRenderingScale(for: pieceSet)
+        pieceRenderingScaleOverrides[pieceSet] ?? pieceSet.defaultScale
     }
 
     var hasPieceRenderingScaleOverride: Bool {
         pieceRenderingScaleOverrides[pieceSet] != nil
     }
 
-    /// Changes artwork size without altering the position or engine session.
-    func setPieceRenderingScale(_ scale: CGFloat) {
-        boardModel.pieceRenderingScaleOverrides[pieceSet] = scale
-        pieceRenderingScaleOverrides = boardModel.pieceRenderingScaleOverrides
+    /// A custom size belongs only to the replacement images. In particular,
+    /// resizing the knights leaves the user's Merida size unchanged.
+    func setPieceRenderingScale(_ scale: CGFloat?) {
+        let range = ChessBoardModel.pieceRenderingScaleRange
+        let normalized = scale.flatMap { $0.isFinite ? min(max($0, range.lowerBound), range.upperBound) : nil }
+        pieceRenderingScaleOverrides[pieceSet] = normalized
+        switch pieceSet {
+        case .builtIn(let preset):
+            boardModel.pieceRenderingScaleOverrides[preset] = normalized
+        case .prism, .customKnights:
+            pieceArtwork = pieceSet.artwork(renderingScale: pieceRenderingScale)
+        }
     }
 
     func resetPieceRenderingScale() {
-        boardModel.pieceRenderingScaleOverrides[pieceSet] = nil
-        pieceRenderingScaleOverrides = boardModel.pieceRenderingScaleOverrides
+        setPieceRenderingScale(nil)
     }
+
     /// ChessUI board theme currently rendered by the board.
     @Published var boardTheme: ChessBoardTheme {
         didSet {
@@ -326,7 +336,7 @@ final class GameViewModel: ObservableObject {
         self.maiaProviderFactory = maiaProviderFactory
         self.otterProviderFactory = otterProviderFactory
         // Keep the selected ChessUI artwork available for menus and board updates.
-        self.pieceSet = pieceSet
+        self.pieceSet = .builtIn(pieceSet)
         // Keep the selected ChessUI board theme available for menus and board updates.
         self.boardTheme = boardTheme
         // Use the scenario's starting position when replaying PGN fixtures.
