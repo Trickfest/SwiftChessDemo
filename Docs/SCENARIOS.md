@@ -111,6 +111,12 @@ changing its replay position. While viewing an earlier ply, automatic replay
 continues adding live moves and leaves the displayed position selected.
 Return to Live follows the latest recorded position again.
 
+- Use `special-moves` to check **Material**. After `6.exd6` the **You** row
+  shows one black pawn and the balance is **+1**. Go back one move to see
+  **Even** with no captures, then return to the end. Hiding **Evaluation**
+  leaves the material display in place.
+- Use `promotion-to-queen` to check a custom starting position. The balance
+  changes from **+1** to **+9**. Both capture rows stay empty.
 - Use `ruy-lopez-long` for direct move selection and scrolling through a longer
   recorded line. Set a short replay delay to fill the line quickly, or a longer
   one to browse while replay continues.

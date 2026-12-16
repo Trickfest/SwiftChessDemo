@@ -103,6 +103,24 @@ neither prediction model is playing. Revisit a move before opening the panel
 to see the recorded reply marked **Played**. The comparison uses the displayed
 position without changing the game or the gameplay settings.
 
+## Material and captured pieces
+
+**Material** is on by default under **Preferences**. The two rows below the
+board show what each player has captured. In a human game, **+1** means
+you're up a pawn and **−3** means you're down three points, even when you
+play Black. In an engine match, the score names the leader, such as
+**Black +2**. Equal material reads **Even**.
+
+The score counts the pieces on the displayed board. Pawns are worth 1,
+knights and bishops 3, rooks 5 and queens 9. Kings add no points. A pawn
+promoting to a queen adds eight points without appearing as a capture.
+Step through history to see the balance and captures at each move.
+**Evaluation** is separate and can be turned off without hiding material.
+
+The [material view](SwiftChessDemo/GameMaterialView.swift) uses ChessUI's
+`ChessPieceIcon` with the board's preset and custom artwork. The miniature
+icons keep their own size when you change **Piece size**.
+
 ## Screenshots
 
 The demo is designed to show the same app-owned chess experience adapting
@@ -124,17 +142,16 @@ uses Swift 6 language mode and targets iOS 26. Initial package resolution and
 model downloads require network access. The current Arasan source snapshot
 supports arm64, including on the iOS simulator.
 
-The artwork examples use `ChessPieceSet.classicStaunton`, `ChessPieceArtwork`
-and `.chessPieceArtwork(_:)` from SwiftChessTools 1.6.0. If you work from the
-main branches, keep both checkouts in sync.
+Keep the SwiftChessTools and SwiftChessDemo sibling checkouts in sync.
+The material display uses `ChessPieceIcon`, introduced in SwiftChessTools 1.7.0.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.15.0 uses these coordinated source versions.
+SwiftChessDemo 1.16.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
-| SwiftChessTools | 1.6.0 | Local sibling checkout for custom artwork, annotated studies and move navigation |
+| SwiftChessTools | 1.7.0 | Local sibling checkout for piece icons, custom artwork, annotated studies and move navigation |
 | StockfishEmbedded | 1.17.1 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.8.0 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
@@ -145,7 +162,7 @@ These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
 `nn-6abd563d6cfa.nnue` and Arasan upstream `0b3ed483` with retrained version-11
 weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.0 and
 accepts compatible releases within major version 1. The lockfile selects 1.8.0.
-SwiftPM does not pin local path dependencies. To reproduce 1.15.0, use the
+SwiftPM does not pin local path dependencies. To reproduce 1.16.0, use the
 listed source tags for sibling checkouts. Rerun the Stockfish network helper
 before building and resolve Xcode packages to load Arasan and its network.
 
@@ -155,14 +172,14 @@ SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
 GitHub. The parent folder can be any local directory.
 
-These commands check out the matching sources for SwiftChessDemo 1.15.0.
+These commands check out the matching sources for SwiftChessDemo 1.16.0.
 
 ```sh
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.15.0 https://github.com/Trickfest/SwiftChessDemo.git
-git clone --branch v1.6.0 https://github.com/Trickfest/SwiftChessTools.git
+git clone --branch v1.16.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.7.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.17.1 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
@@ -415,6 +432,9 @@ Key files to read:
   prediction, cancellation, move selection and simulated game context.
 - `SwiftChessDemo/RatingComparison.swift` and `RatingComparisonView.swift`:
   snapshot-based probability tables for either human-move model.
+- `SwiftChessDemo/GameMaterial.swift` and `GameMaterialView.swift` calculate
+  the displayed position's material balance and show captures since the
+  starting position, including games that start from a FEN.
 - `SwiftChessDemo/EmbeddedEngineProviderSession.swift`: shared handshake,
   readiness, search serialization, timeout, ordered-output, and asynchronous
   native teardown policy for the UCI providers.
@@ -434,7 +454,7 @@ Key files to read:
   behavior.
 - `SwiftChessDemoUITests/SwiftChessDemoUITests.swift`: UI coverage for available
   in-game piece-set selection, board-theme selection, coordinate-label placement,
-  live-engine selection, status, move-list, evaluation display options,
+  live-engine selection, status, move-list, evaluation and material display options,
   selectable suggestion arrows, engine-vs-engine setup and game-screen controls,
   scenario replay including terminal-result dismissal, and four-full-move game
   flows from both white and black perspectives.

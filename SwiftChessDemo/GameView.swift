@@ -175,6 +175,16 @@ struct GameView: View {
 
             boardWithEvaluation
 
+            if viewModel.showsMaterial {
+                GameMaterialView(
+                    material: viewModel.displayedMaterial,
+                    bottomColor: viewModel.playerColor,
+                    opponent: viewModel.isEngineDemoMode ? nil : viewModel.selectedEngineKind,
+                    pieceSet: viewModel.pieceSet.preset
+                )
+                .chessPieceArtwork(viewModel.pieceArtwork)
+            }
+
             moveNavigation
 
             compareRatingsButton
@@ -501,6 +511,7 @@ struct GameView: View {
                     gameStatusToggle
                     moveListToggle
                     evaluationBarToggle
+                    materialToggle
                     if !viewModel.isEngineDemoMode {
                         engineMoveTimeControl
                     }
@@ -539,6 +550,7 @@ struct GameView: View {
                     gameStatusToggle
                     moveListToggle
                     evaluationBarToggle
+                    materialToggle
                 }
             } else {
                 VStack(spacing: 8) {
@@ -551,6 +563,7 @@ struct GameView: View {
                         moveListToggle
                         evaluationBarToggle
                     }
+                    materialToggle
                 }
             }
 
@@ -1087,6 +1100,17 @@ struct GameView: View {
             accessibilityIdentifier: "Game.evaluationToggle"
         ) {
             viewModel.setEvaluationBarVisible(!viewModel.showsEvaluationBar)
+        }
+    }
+
+    private var materialToggle: some View {
+        displayToggleRow(
+            title: "Material",
+            systemImage: "scalemass",
+            isOn: viewModel.showsMaterial,
+            accessibilityIdentifier: "Game.materialToggle"
+        ) {
+            viewModel.setMaterialVisible(!viewModel.showsMaterial)
         }
     }
 

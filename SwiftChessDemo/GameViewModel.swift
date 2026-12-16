@@ -168,6 +168,8 @@ final class GameViewModel: ObservableObject {
     @Published var showsMoveList = true
     /// Controls whether the game screen shows ChessUI's evaluation bar.
     @Published var showsEvaluationBar = true
+    /// Material stays available even with engine evaluation disabled.
+    @Published private(set) var showsMaterial = true
     /// Number of app-supplied engine suggestion arrows shown on the board.
     @Published private(set) var suggestionArrowCount: Int
     /// Move time used for future engine and suggestion searches.
@@ -191,6 +193,7 @@ final class GameViewModel: ObservableObject {
     @Published private(set) var selectedMovePly: Int? = 0
     @Published private(set) var displayedGameStatus: GameStatus
     @Published private(set) var displayedSideToMove: PieceColor
+    @Published private(set) var displayedMaterial: GameMaterial
     /// Display-ready evaluation derived from parsed engine output.
     @Published private(set) var evaluation: ChessEvaluation
     /// Engine that produced the displayed live evaluation, retained until replacement output arrives.
@@ -357,6 +360,7 @@ final class GameViewModel: ObservableObject {
         self.sideToMove = initialGame.position.state.turn
         self.displayedGameStatus = initialGame.status
         self.displayedSideToMove = initialGame.position.state.turn
+        self.displayedMaterial = GameMaterial(timeline: startingTimeline, displayedGame: initialGame)
         self.evaluation = Self.initialEvaluation
         self.evaluationEngineKind = nil
         self.suggestionArrowCount = Self.initialSuggestionArrowCount
@@ -709,6 +713,10 @@ final class GameViewModel: ObservableObject {
         self.showsMoveList = showsMoveList
     }
 
+    func setMaterialVisible(_ showsMaterial: Bool) {
+        self.showsMaterial = showsMaterial
+    }
+
     /// Updates whether the visible evaluation bar reference component is shown.
     func setEvaluationBarVisible(_ showsEvaluationBar: Bool) {
         guard showsEvaluationBar != self.showsEvaluationBar else { return }
@@ -1047,6 +1055,7 @@ final class GameViewModel: ObservableObject {
         positionFEN = boardModel.fen
         displayedGameStatus = game.status
         displayedSideToMove = game.position.state.turn
+        displayedMaterial = GameMaterial(timeline: timeline, displayedGame: game)
         boardModel.interactionMode = isBrowsingHistory || isEngineDemoMode
             || moveProvider?.isAutomaticReplay == true || !isGameOngoing
             ? .readOnly : .legalMovesOnly
@@ -2316,7 +2325,7 @@ final class GameViewModel: ObservableObject {
     }
 }
 
-private extension PieceColor {
+extension PieceColor {
     var displayName: String {
         switch self {
         case .white:

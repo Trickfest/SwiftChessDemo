@@ -1673,6 +1673,57 @@ final class GameViewModelEngineDemoTests: XCTestCase {
 
 @MainActor
 final class GameViewModelHistoryTests: XCTestCase {
+    func testMaterialFollowsTheDisplayedBoardDuringLiveRepliesAndPreferenceChanges() throws {
+        let harness = EngineAnalysisHarness()
+        let model = harness.makeViewModel(playerColor: .black)
+        defer { model.cleanup() }
+        XCTAssertTrue(model.showsMaterial)
+        model.setEvaluationBarVisible(false)
+        model.startIfNeeded()
+        harness.stockfish.emitBestMove("e2e4")
+        model.handleUserMove(move: try Move(string: "d7d5"), isLegal: true)
+        model.selectPosition(atPly: 1)
+        let earlier = model.displayedMaterial
+        harness.stockfish.emitBestMove("e4d5")
+        XCTAssertEqual(model.liveMoveCount, 3)
+        XCTAssertEqual(model.displayedMaterial, earlier)
+        XCTAssertEqual(earlier.whiteAdvantage, 0)
+        XCTAssertTrue(earlier.captures(by: .white).isEmpty)
+
+        let requestCount = harness.stockfish.requests.count
+        model.setMaterialVisible(false)
+        model.returnToLive()
+        model.pieceSet = .customKnights
+        XCTAssertFalse(model.showsMaterial)
+        model.setMaterialVisible(true)
+        XCTAssertFalse(model.showsEvaluationBar)
+        XCTAssertEqual(harness.stockfish.requests.count, requestCount)
+        XCTAssertEqual(model.displayedMaterial.score(for: model.playerColor), "−1")
+        model.handleUserMove(move: try Move(string: "d8d5"), isLegal: true)
+        XCTAssertEqual(model.displayedMaterial.score(for: model.playerColor), "Even")
+        XCTAssertEqual(model.displayedMaterial.captures(by: .black).first?.piece.kind, .pawn)
+    }
+
+    func testMaterialResetsWithEngineDemoAndPreservesVisibility() throws {
+        let harness = EngineAnalysisHarness()
+        let mate = try Self.timeline(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6", "h5f7"])
+        let model = harness.makeViewModel(gameMode: .engineVsEngine, initialTimeline: mate)
+        defer { model.cleanup() }
+        model.startIfNeeded()
+        XCTAssertEqual(model.displayedMaterial.score(for: nil), "White +1")
+        model.selectPosition(atPly: 6)
+        XCTAssertEqual(model.displayedMaterial.score(for: nil), "Even")
+        model.returnToLive()
+        XCTAssertEqual(model.displayedMaterial.captures(by: .white).count, 1)
+        model.setMaterialVisible(false)
+        model.activeAlert = nil
+        model.toggleEngineDemoPlayback()
+        XCTAssertFalse(model.showsMaterial)
+        XCTAssertEqual(model.liveMoveCount, 0)
+        XCTAssertEqual(model.displayedMaterial.score(for: nil), "Even")
+        XCTAssertTrue(model.displayedMaterial.captures(by: .white).isEmpty)
+    }
+
     func testCustomArtworkChangesLeaveHistoricalAndLivePositionsAlone() throws {
         for mode in [DemoGameMode.humanVsEngine, .engineVsEngine] {
             let harness = EngineAnalysisHarness()

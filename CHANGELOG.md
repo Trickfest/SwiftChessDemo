@@ -5,6 +5,16 @@ All notable changes to SwiftChessDemo should be documented in this file.
 Entries stay under `Unreleased` until the repo is tagged or otherwise prepared
 for a release. Tagged releases use dated version headings.
 
+## 1.16.0 - 2026-12-15
+
+- Added a **Material** display below the board in both game modes. It shows
+  the balance from your side during play and names the leading color in an
+  engine match. Captured pieces use the selected artwork and follow history.
+  Hide the display independently of **Evaluation** in **Preferences**.
+- The captured pieces use `ChessPieceIcon` from
+  [SwiftChessTools 1.7.0](https://github.com/Trickfest/SwiftChessTools/releases/tag/v1.7.0).
+  Use that sibling checkout to build this release.
+
 ## 1.15.0 - 2026-12-15
 
 - Added **Classic Staunton**, a built-in set from

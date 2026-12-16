@@ -1291,6 +1291,14 @@ final class SwiftChessDemoUITests: XCTestCase {
         )
         XCTAssertEqual(promotionMove.value as? String, "a7a8q")
         XCTAssertTrue(promotionMove.label.contains("a8=Q"))
+        try waitForElementValue(
+            app.descendants(matching: .any)["Game.materialScore"].firstMatch,
+            expectedValue: "You are ahead by 9 points", named: "promoted queen material"
+        )
+        try waitForElementValue(
+            app.descendants(matching: .any)["Game.material.Black"].firstMatch,
+            expectedValue: "No pieces", named: "promotion leaves no captured pawn"
+        )
     }
 
     func testGameScenarioReplayStartsFromInsufficientMaterial() throws {
@@ -1336,6 +1344,20 @@ final class SwiftChessDemoUITests: XCTestCase {
             named: "en passant move"
         )
         XCTAssertTrue(enPassantMove.label.contains("exd6"))
+        let score = app.descendants(matching: .any)["Game.materialScore"].firstMatch
+        try waitForElementValue(score, expectedValue: "You are ahead by 1 point", named: "en passant material")
+        try waitForElementValue(
+            app.descendants(matching: .any)["Game.material.White"].firstMatch,
+            expectedValue: "1 black pawn", named: "en passant capture"
+        )
+        let toggle = try scrollUntilHittable(
+            app.buttons["Game.materialToggle"], named: "material toggle", in: app
+        )
+        toggle.tap()
+        try waitForElementValue(toggle, expectedValue: "Hidden", named: "material toggle")
+        XCTAssertFalse(score.exists)
+        toggle.tap()
+        try waitForElementValue(score, expectedValue: "You are ahead by 1 point", named: "restored material")
     }
 
     func testGameScenarioReplayRunsPGNToCheckmate() throws {
