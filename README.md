@@ -147,24 +147,29 @@ The material display uses `ChessPieceIcon`, introduced in SwiftChessTools 1.7.0.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.16.0 uses these coordinated source versions.
+SwiftChessDemo 1.17.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
 | SwiftChessTools | 1.7.0 | Local sibling checkout for piece icons, custom artwork, annotated studies and move navigation |
-| StockfishEmbedded | 1.17.1 | Local sibling checkout and its verified NNUE asset |
-| ArasanEmbedded | 1.8.0 | Published remote revision recorded in Package.resolved |
+| StockfishEmbedded | 1.18.0 | Local sibling checkout and its verified NNUE asset |
+| ArasanEmbedded | 1.8.1 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
 | OtterEmbedded | 1.0.0 | Exact Git revision and model verified by `Scripts/prepare-otter.sh` |
 | ONNX Runtime | 1.24.2 | NuGet-derived XCFramework resolved and verified by SwiftPM |
 
-These engines embed Stockfish upstream `feb944e2` with SFNNv20 weights
-`nn-6abd563d6cfa.nnue` and Arasan upstream `0b3ed483` with retrained version-11
-weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.0 and
-accepts compatible releases within major version 1. The lockfile selects 1.8.0.
-SwiftPM does not pin local path dependencies. To reproduce 1.16.0, use the
-listed source tags for sibling checkouts. Rerun the Stockfish network helper
-before building and resolve Xcode packages to load Arasan and its network.
+The Demo uses Stockfish upstream `84eda064` with SFNNv20 weights
+`nn-f12a5c2e781c.nnue` and Arasan upstream `fd331c42` with its version-11
+weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.1 and
+accepts compatible releases within major version 1. The lockfile selects 1.8.1.
+SwiftPM does not pin local path dependencies. To reproduce 1.17.0, use the
+listed source tags for sibling checkouts.
+
+Both engines now support app folders with consecutive spaces. Arasan also
+fixes startup when the app or any enclosing folder has a single space.
+When upgrading, update the Stockfish sibling checkout and rerun its network
+download script before building. Resolve the Xcode packages to get the
+Arasan fix. Its bundled network is unchanged from 1.8.0.
 
 ### Checkout layout
 
@@ -172,15 +177,15 @@ SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
 GitHub. The parent folder can be any local directory.
 
-These commands check out the matching sources for SwiftChessDemo 1.16.0.
+These commands check out the matching sources for SwiftChessDemo 1.17.0.
 
 ```sh
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.16.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.17.0 https://github.com/Trickfest/SwiftChessDemo.git
 git clone --branch v1.7.0 https://github.com/Trickfest/SwiftChessTools.git
-git clone --branch v1.17.1 https://github.com/Trickfest/StockfishEmbedded.git
+git clone --branch v1.18.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
 The resulting layout should be:

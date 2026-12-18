@@ -20,7 +20,7 @@ final class StockfishNetworkResourceTests: XCTestCase {
         let networkURL = try XCTUnwrap(StockfishNetworkResource.bundledFileURL())
 
         XCTAssertEqual(networkURL.lastPathComponent, StockfishNetworkResource.fileName)
-        XCTAssertEqual(networkURL.lastPathComponent, "nn-6abd563d6cfa.nnue")
+        XCTAssertEqual(networkURL.lastPathComponent, "nn-f12a5c2e781c.nnue")
         XCTAssertTrue(FileManager.default.fileExists(atPath: networkURL.path))
     }
 }

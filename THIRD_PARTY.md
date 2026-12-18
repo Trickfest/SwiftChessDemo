@@ -22,7 +22,7 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
 - SwiftChessTools
   - Path: `../SwiftChessTools`
   - Products: `ChessCore`, `ChessUI`, `ChessUCI`
-  - SwiftChessDemo 1.16.0 uses [SwiftChessTools 1.7.0](https://github.com/Trickfest/SwiftChessTools/tree/v1.7.0)
+  - SwiftChessDemo 1.17.0 uses [SwiftChessTools 1.7.0](https://github.com/Trickfest/SwiftChessTools/tree/v1.7.0)
     for captured-piece icons, the Classic Staunton set, custom piece artwork,
     annotated studies and move navigation.
   - License: MIT License in `../SwiftChessTools/LICENSE`
@@ -31,9 +31,10 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
   - Upstream: https://github.com/Trickfest/StockfishEmbedded
   - Path: `../StockfishEmbedded`
   - Product: `SFEngine` (local Swift package)
-  - Coordinated source release: `1.17.1`, embedding Stockfish upstream
-    `feb944e2d7a5549e46a7fa741422e2729b4be706`. Requires
-    `nn-6abd563d6cfa.nnue`.
+  - Coordinated source release: `1.18.0`, embedding Stockfish upstream
+    `84eda064146c63fa3b75464ad423d6bffce4d659`. Requires
+    `nn-f12a5c2e781c.nnue` (138,360,528 bytes, SHA-256
+    `f12a5c2e781cc2a11751a2773ecf4be9eb5e83b0c6512e03df6b971bda76c982`).
   - Runtime asset: the verified sibling NNUE file is copied into the app bundle
     and supplied to the engine by local file URL.
   - License: GNU General Public License v3.0 in `../StockfishEmbedded/LICENSE`
@@ -42,9 +43,9 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
     GPLv3 license text and corresponding source information required by GPLv3.
 - ArasanEmbedded
   - Upstream: https://github.com/Trickfest/ArasanEmbedded
-  - Minimum and resolved release: `1.8.0` at
-    `7d19d3384575fd6c5d28fa633caa4543bba05a41`, as recorded in `Package.resolved`.
-    This embeds Arasan upstream `0b3ed483ce5ec56bb2690837a802089f99cf92af`
+  - Minimum and resolved release: `1.8.1` at
+    `e6c8b3d915a3ab51834091adb195449fe6439b74`, as recorded in `Package.resolved`.
+    This embeds Arasan upstream `fd331c42be02a5b62d6c75c40a85a89abbe4e00d`
     and its bundled `arasanv11-20261205.nnue` network.
   - Product: `ArasanEmbedded`
   - License: MIT License in the package's `LICENSE`
@@ -57,7 +58,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.16.0, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.17.0, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).

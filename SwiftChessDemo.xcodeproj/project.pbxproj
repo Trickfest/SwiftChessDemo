@@ -20,7 +20,7 @@
 		D4D200000000000000000002 /* (null) in Frameworks */ = {isa = PBXBuildFile; };
 		D4D200000000000000000007 /* (null) in Frameworks */ = {isa = PBXBuildFile; };
 		F1E000000000000000000001 /* SFEngine in Frameworks */ = {isa = PBXBuildFile; productRef = F1E000000000000000000004 /* SFEngine */; };
-		F1E000000000000000000002 /* nn-6abd563d6cfa.nnue in Resources */ = {isa = PBXBuildFile; fileRef = F1E000000000000000000003 /* nn-6abd563d6cfa.nnue */; };
+		F1E000000000000000000002 /* nn-f12a5c2e781c.nnue in Resources */ = {isa = PBXBuildFile; fileRef = F1E000000000000000000003 /* nn-f12a5c2e781c.nnue */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,7 +47,7 @@
 		E4F100000000000000000001 /* SwiftChessDemoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwiftChessDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0A100000000000000000001 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		F0A100000000000000000002 /* Signing.local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Signing.local.xcconfig.example; sourceTree = "<group>"; };
-		F1E000000000000000000003 /* nn-6abd563d6cfa.nnue */ = {isa = PBXFileReference; lastKnownFileType = file; name = "nn-6abd563d6cfa.nnue"; path = "../StockfishEmbedded/Resources/NNUE/nn-6abd563d6cfa.nnue"; sourceTree = SOURCE_ROOT; };
+		F1E000000000000000000003 /* nn-f12a5c2e781c.nnue */ = {isa = PBXFileReference; lastKnownFileType = file; name = "nn-f12a5c2e781c.nnue"; path = "../StockfishEmbedded/Resources/NNUE/nn-f12a5c2e781c.nnue"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -121,7 +121,7 @@
 		98B1DCE8F742402ABA9F1B83 /* Dependencies */ = {
 			isa = PBXGroup;
 			children = (
-				F1E000000000000000000003 /* nn-6abd563d6cfa.nnue */,
+				F1E000000000000000000003 /* nn-f12a5c2e781c.nnue */,
                 AAA100000000000000000005 /* Maia model */,
 			);
 			name = Dependencies;
@@ -294,7 +294,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F1E000000000000000000002 /* nn-6abd563d6cfa.nnue in Resources */,
+				F1E000000000000000000002 /* nn-f12a5c2e781c.nnue in Resources */,
                 AAA100000000000000000004 /* Maia model in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -493,7 +493,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemo";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -525,7 +525,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemo";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -551,7 +551,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -576,7 +576,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -602,7 +602,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -629,7 +629,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(SWIFT_CHESS_DEMO_BUNDLE_ID_PREFIX).SwiftChessDemoTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -712,7 +712,7 @@
 			repositoryURL = "https://github.com/Trickfest/ArasanEmbedded.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.8.0;
+				minimumVersion = 1.8.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

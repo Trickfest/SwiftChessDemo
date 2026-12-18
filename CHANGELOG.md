@@ -5,6 +5,19 @@ All notable changes to SwiftChessDemo should be documented in this file.
 Entries stay under `Unreleased` until the repo is tagged or otherwise prepared
 for a release. Tagged releases use dated version headings.
 
+## 1.17.0 - 2026-12-18
+
+- Fixed live games that could stall while loading an engine from an app
+  or folder with spaces in its name. This covers human games and matches
+  between the two engines.
+- Updated the public ArasanEmbedded dependency to
+  [1.8.1](https://github.com/Trickfest/ArasanEmbedded/releases/tag/v1.8.1).
+  Its version-11 network remains bundled with the package.
+- Updated the sibling StockfishEmbedded checkout to
+  [1.18.0](https://github.com/Trickfest/StockfishEmbedded/releases/tag/v1.18.0)
+  and switched the app to `nn-f12a5c2e781c.nnue`. Run
+  `Scripts/download-nnue.sh` in that checkout before building the Demo.
+
 ## 1.16.0 - 2026-12-15
 
 - Added a **Material** display below the board in both game modes. It shows

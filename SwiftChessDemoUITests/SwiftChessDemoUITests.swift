@@ -1554,7 +1554,13 @@ final class SwiftChessDemoUITests: XCTestCase {
             // gestures, and the transparent outer gutter is not a reliable
             // scroll hit target. Never drag the horizontal move list itself.
             let viewport = scroll.frame.intersection(app.windows.firstMatch.frame)
-            let anchors = [app.staticTexts["Preferences"], app.staticTexts["Game.historyPosition"]]
+            // On a compact screen the banner may still be below the fold.
+            // The material score provides a drag target just below the board.
+            let anchors = [
+                app.staticTexts["Preferences"],
+                app.staticTexts["Game.historyPosition"],
+                app.staticTexts["Game.materialScore"]
+            ]
             let anchor = anchors.first { candidate in
                 guard candidate.exists, candidate.isHittable,
                       viewport.contains(candidate.frame) else { return false }
