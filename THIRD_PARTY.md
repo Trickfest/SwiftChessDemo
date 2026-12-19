@@ -22,9 +22,9 @@ requires GPLv3 compliance. A local copy of GPLv3 is retained at
 - SwiftChessTools
   - Path: `../SwiftChessTools`
   - Products: `ChessCore`, `ChessUI`, `ChessUCI`
-  - SwiftChessDemo 1.17.0 uses [SwiftChessTools 1.7.0](https://github.com/Trickfest/SwiftChessTools/tree/v1.7.0)
-    for captured-piece icons, the Classic Staunton set, custom piece artwork,
-    annotated studies and move navigation.
+  - SwiftChessDemo 1.18.0 uses [SwiftChessTools 1.8.0](https://github.com/Trickfest/SwiftChessTools/tree/v1.8.0)
+    for custom board colors, captured-piece icons, the Classic Staunton set,
+    custom piece artwork, annotated studies and move navigation.
   - License: MIT License in `../SwiftChessTools/LICENSE`
   - See `../SwiftChessTools/NOTICE.md` for upstream provenance and attribution.
 - StockfishEmbedded
@@ -58,7 +58,7 @@ app. Do not reintroduce vendored subtree copies here.
 ## MaiaEmbedded
 
 - Upstream: https://github.com/Trickfest/MaiaEmbedded
-- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.17.0, with its
+- Exact public SwiftPM release `v2.2.0` for SwiftChessDemo 1.18.0, with its
   revision recorded in `Package.resolved`.
 - Products: MaiaEmbedded and MaiaUCI, using Maia-3 79M FP32 through Microsoft ONNX
   Runtime 1.24.2 from the [NuGet package](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.24.2).

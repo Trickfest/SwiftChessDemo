@@ -64,7 +64,7 @@ struct RatingComparisonView: View {
         position: RatingComparisonPosition,
         initialEngine: DemoEngineKind,
         perspective: PieceColor,
-        boardTheme: ChessBoardTheme,
+        boardTheme: DemoBoardTheme,
         pieceSet: ChessPieceSet,
         pieceRenderingScaleOverrides: [ChessPieceSet: CGFloat],
         compare: @escaping @MainActor (RatingComparisonPosition, DemoEngineKind, [Int], Int) async throws -> RatingComparisonResult
@@ -72,15 +72,16 @@ struct RatingComparisonView: View {
         _selection = State(initialValue: Selection(engine: initialEngine == .otter ? .otter : .maia))
         self.position = position
         self.compare = compare
-        _board = State(initialValue: ChessBoardModel(
+        let preview = ChessBoardModel(
             fen: position.fen,
             perspective: perspective,
-            boardTheme: boardTheme,
             pieceSet: pieceSet,
             pieceRenderingScaleOverrides: pieceRenderingScaleOverrides,
             showsCoordinateLabels: false,
             interactionMode: .readOnly
-        ))
+        )
+        boardTheme.apply(to: preview)
+        _board = State(initialValue: preview)
     }
 
     var body: some View {

@@ -154,10 +154,10 @@ final class GameViewModel: ObservableObject {
         setPieceRenderingScale(nil)
     }
 
-    /// ChessUI board theme currently rendered by the board.
-    @Published var boardTheme: ChessBoardTheme {
+    /// Bundled theme or app-supplied palette selected in Preferences.
+    @Published var boardTheme: DemoBoardTheme {
         didSet {
-            boardModel.boardTheme = boardTheme
+            boardTheme.apply(to: boardModel)
         }
     }
     /// Controls whether ChessUI hides coordinates or renders them inside or outside the board.
@@ -341,7 +341,7 @@ final class GameViewModel: ObservableObject {
         // Keep the selected ChessUI artwork available for menus and board updates.
         self.pieceSet = .builtIn(pieceSet)
         // Keep the selected ChessUI board theme available for menus and board updates.
-        self.boardTheme = boardTheme
+        self.boardTheme = .builtIn(boardTheme)
         // Use the scenario's starting position when replaying PGN fixtures.
         // Scenario roots are already validated by their loader. An injected
         // timeline supports deterministic model tests without mutating the UI.

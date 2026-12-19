@@ -941,7 +941,7 @@ struct GameView: View {
     private var boardThemeControl: some View {
         Menu {
             Picker("Board", selection: $viewModel.boardTheme) {
-                ForEach(ChessBoardTheme.availableThemes) { boardTheme in
+                ForEach(DemoBoardTheme.gameChoices, id: \.self) { boardTheme in
                     Text(boardTheme.displayName).tag(boardTheme)
                 }
             }

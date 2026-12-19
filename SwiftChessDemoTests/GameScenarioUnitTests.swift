@@ -1263,6 +1263,36 @@ final class GameViewModelEngineDemoTests: XCTestCase {
         }
     }
 
+    func testMintPaletteAndBuiltInThemeRestorationInBothGameModes() throws {
+        XCTAssertEqual(DemoBoardTheme.gameChoices, ChessBoardTheme.availableThemes.map(DemoBoardTheme.builtIn) + [.mint])
+        for mode in [DemoGameMode.humanVsEngine, .engineVsEngine] {
+            let model = EngineAnalysisHarness().makeViewModel(gameMode: mode)
+            defer { model.cleanup() }
+            let board = model.boardModel
+            XCTAssertEqual(model.boardTheme, .builtIn(.classicGreen))
+            XCTAssertNil(board.customBoardColors)
+
+            model.boardTheme = .builtIn(.blueprint)
+            let highlight = board.lastMoveHighlightColor
+            model.pieceSet = .prism
+            model.setCoordinateLabelMode(.outside)
+            model.boardTheme = .mint
+            let palette = try XCTUnwrap(board.customBoardColors)
+            XCTAssertNotEqual(palette.lightSquare, palette.darkSquare)
+            XCTAssertNotEqual(palette.coordinateLabel, try XCTUnwrap(palette.coordinateLabelOnDarkSquare))
+            XCTAssertEqual(board.boardTheme, .blueprint)
+            XCTAssertEqual(board.lastMoveHighlightColor, highlight)
+
+            model.boardTheme = .builtIn(.warmWalnut)
+            XCTAssertNil(board.customBoardColors)
+            XCTAssertEqual(board.boardTheme, .warmWalnut)
+            XCTAssertEqual(board.lastMoveHighlightColor, ChessBoardModel(boardTheme: .warmWalnut).lastMoveHighlightColor)
+            XCTAssertEqual(board.coordinateLabelPlacement, .outside)
+            XCTAssertEqual(model.pieceSet, .prism)
+            XCTAssertTrue(board === model.boardModel)
+        }
+    }
+
     func testCoordinateLabelModesUpdateChessUIModel() {
         let harness = EngineAnalysisHarness()
         let viewModel = harness.makeViewModel()
@@ -2063,7 +2093,7 @@ final class GameViewModelHistoryTests: XCTestCase {
             defer { model.cleanup() }
             model.pieceSet = .builtIn(.sashiteMerida)
             model.setPieceRenderingScale(0.76)
-            model.boardTheme = .artDecoMonochrome
+            model.boardTheme = .builtIn(.artDecoMonochrome)
             model.boardModel.perspective = .black
             model.setCoordinateLabelMode(.outside)
             model.selectPosition(atPly: 1)

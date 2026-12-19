@@ -309,7 +309,7 @@ final class SwiftChessDemoUITests: XCTestCase {
         XCTAssertEqual(picker.value as? String, "Classic Green")
         XCTAssertTrue((board.value as? String)?.contains("Board: Classic Green") == true)
 
-        for boardThemeName in boardThemeNames {
+        for boardThemeName in ["Mint (Custom)"] + boardThemeNames {
             try select(boardThemeName, from: picker, in: app)
             XCTAssertEqual(picker.value as? String, boardThemeName)
             XCTAssertTrue((board.value as? String)?.contains("Board: \(boardThemeName)") == true)

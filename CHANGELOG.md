@@ -5,6 +5,15 @@ All notable changes to SwiftChessDemo should be documented in this file.
 Entries stay under `Unreleased` until the repo is tagged or otherwise prepared
 for a release. Tagged releases use dated version headings.
 
+## 1.18.0 - 2026-12-19
+
+- Added **Mint (Custom)** under **Preferences → Board** in both game modes.
+  The palette uses separate coordinate colors for light and dark squares
+  and follows the displayed position into **Compare Ratings**. Choosing a
+  bundled theme restores its colors and texture.
+- Use the [SwiftChessTools 1.8.0](https://github.com/Trickfest/SwiftChessTools/releases/tag/v1.8.0)
+  sibling checkout for the new `ChessBoardColors` API.
+
 ## 1.17.0 - 2026-12-18
 
 - Fixed live games that could stall while loading an engine from an app

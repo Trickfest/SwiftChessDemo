@@ -31,6 +31,21 @@ The [sample PGN](SwiftChessDemo/FirstReplies.pgn) and its
 [SwiftUI destination](SwiftChessDemo/AnnotatedGameSampleView.swift) show how
 to present an original study using only ChessCore and ChessUI.
 
+## Custom board colors
+
+In either game mode, choose **Preferences → Board → Mint (Custom)**.
+With coordinates set to **Inside**, ranks and files appear in dark green
+on pale squares and white on teal squares. **Outside** keeps the white
+labels in the dark gutter. The palette follows you through move history
+and into **Compare Ratings**.
+
+<img src="Images/mint.png" alt="Mint board with contrasting coordinates, the e2 pawn selected and dots on e3 and e4." width="360">
+
+[DemoBoardTheme.swift](SwiftChessDemo/DemoBoardTheme.swift) sets
+`ChessBoardModel.customBoardColors` and leaves the last-move highlight
+alone. Try **Warm Walnut**, then **Mint (Custom)**, then **Warm Walnut**
+again. Switching back clears the custom colors and restores the wood grain.
+
 ## Custom piece artwork
 
 Open **Preferences → Pieces** during **Human vs Engine** or **Engine vs Engine**.
@@ -143,15 +158,15 @@ model downloads require network access. The current Arasan source snapshot
 supports arm64, including on the iOS simulator.
 
 Keep the SwiftChessTools and SwiftChessDemo sibling checkouts in sync.
-The material display uses `ChessPieceIcon`, introduced in SwiftChessTools 1.7.0.
+The Mint palette uses `ChessBoardColors`, introduced in SwiftChessTools 1.8.0.
 
 ### Release dependency baseline
 
-SwiftChessDemo 1.17.0 uses these coordinated source versions.
+SwiftChessDemo 1.18.0 uses these coordinated source versions.
 
 | Dependency | Version | Resolution |
 | --- | --- | --- |
-| SwiftChessTools | 1.7.0 | Local sibling checkout for piece icons, custom artwork, annotated studies and move navigation |
+| SwiftChessTools | 1.8.0 | Local sibling checkout for custom board colors, piece icons, custom artwork, annotated studies and move navigation |
 | StockfishEmbedded | 1.18.0 | Local sibling checkout and its verified NNUE asset |
 | ArasanEmbedded | 1.8.1 | Published remote revision recorded in Package.resolved |
 | MaiaEmbedded | 2.2.0 | Exact public release resolved by SwiftPM and recorded in Package.resolved |
@@ -162,7 +177,7 @@ The Demo uses Stockfish upstream `84eda064` with SFNNv20 weights
 `nn-f12a5c2e781c.nnue` and Arasan upstream `fd331c42` with its version-11
 weights `arasanv11-20261205.nnue`. The Arasan requirement starts at 1.8.1 and
 accepts compatible releases within major version 1. The lockfile selects 1.8.1.
-SwiftPM does not pin local path dependencies. To reproduce 1.17.0, use the
+SwiftPM does not pin local path dependencies. To reproduce 1.18.0, use the
 listed source tags for sibling checkouts.
 
 Both engines now support app folders with consecutive spaces. Arasan also
@@ -177,14 +192,14 @@ SwiftChessDemo expects `SwiftChessTools` and `StockfishEmbedded` to be sibling
 Swift package checkouts. SwiftPM fetches `ArasanEmbedded` and `MaiaEmbedded` from
 GitHub. The parent folder can be any local directory.
 
-These commands check out the matching sources for SwiftChessDemo 1.17.0.
+These commands check out the matching sources for SwiftChessDemo 1.18.0.
 
 ```sh
 mkdir swift-chess-demo-dev
 cd swift-chess-demo-dev
 
-git clone --branch v1.17.0 https://github.com/Trickfest/SwiftChessDemo.git
-git clone --branch v1.7.0 https://github.com/Trickfest/SwiftChessTools.git
+git clone --branch v1.18.0 https://github.com/Trickfest/SwiftChessDemo.git
+git clone --branch v1.8.0 https://github.com/Trickfest/SwiftChessTools.git
 git clone --branch v1.18.0 https://github.com/Trickfest/StockfishEmbedded.git
 ```
 
